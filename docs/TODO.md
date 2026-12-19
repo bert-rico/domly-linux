@@ -1,0 +1,655 @@
+# DomlyOS — Build TODO
+
+> **D.O.M.L.Y.** — Data & On-device Models, Locally Yours.
+
+Status: **v1.0 — Draft**
+Date: December 19, 2026
+
+This is the task tracker for the [Build Plan](./PLAN.md). Each phase lists
+concrete, verifiable tasks. Check items off as they complete. A phase is **done**
+only when all its tasks are checked **and** its exit criteria from PLAN.md pass.
+
+---
+
+## Phase 0 — Monorepo & Build Harness
+
+**Goal:** A reproducible, declarative monorepo that builds a bootable Debian 13
+base image and verifies it headlessly in QEMU.
+
+### Repository layout
+
+- [ ] Create the top-level directory structure: `mkosi/`, `crates/`, `config/`,
+      `security/`, `tests/`, `.claude/`, `docs/`, `scripts/`.
+- [ ] Initialize the Git repository with a conventional-commits-compliant
+      `.gitignore` and `.gitattributes`.
+- [ ] Write the root `AGENTS.md` with permanent OS invariants, mkosi commands,
+      and privilege rules.
+- [ ] Create path-scoped `.claude/rules/`: `qml-0.3.md`, `hypr-lua.md`,
+      `rust-sec.md`, `deb822.md`.
+- [ ] Create `.claude/skills/` workflow skills: `/build-vm`, `/test-vm`,
+      `/security-audit`, `/add-theme`.
+- [ ] Create the five specialist subagents: `os-builder`, `glass-ui`,
+      `rust-core`, `sec-auditor`, `vm-qa`.
+- [ ] Configure deterministic `.claude/settings.json` hooks:
+      - [ ] `cargo clippy --workspace -- -D warnings` on edits.
+      - [ ] `qmllint` on QML edits.
+      - [ ] `shellcheck` on shell script edits.
+      - [ ] Secret scanners on all edits.
+      - [ ] Key-path block for Secure Boot signing keys.
+
+### Build system
+
+- [ ] Create `mkosi/mkosi.conf` for Debian 13 ("trixie") + trixie-backports.
+- [ ] Configure DEB822 `.sources` files with trixie-backports at standard APT
+      priority (100). See [Developer Guide](../docs/guides/developer-guide.md)
+      and APT documentation for `.sources` file syntax (Types/URIs/Suites/
+      Signed-By).
+- [ ] Add explicit APT pins for `linux-image-amd64` / `linux-image-arm64` from
+      the 7.0+ backports series.
+- [ ] Create `mkosi/mkosi.repart/` partition layout definitions.
+- [ ] Create `mkosi/mkosi.postinst` for unit hygiene (mask colliding hypr*
+      user units, enable slices, AppArmor & CDI refresh).
+- [ ] Set up `mkosi.cache` for incremental builds.
+
+### QEMU harness
+
+- [ ] Create `tests/run-vm-qa.sh` headless QEMU verification suite.
+- [ ] Configure virtiofsd live directory sharing into QEMU.
+- [ ] Set up the build-boot-inspect loop.
+- [ ] Implement NFR measurement harness in `tests/run-vm-qa.sh`:
+      - [ ] Boot time: `systemd-analyze time` capture on each QEMU boot.
+      - [ ] Idle RAM: 60-second post-login RSS sampling via `free -m` &
+            `systemd-cgtop`.
+      - [ ] Idle iGPU: 60-second sampling via `intel_gpu_top` / `amdgpu_top`.
+- [ ] Verify incremental iteration latency: < 2 s live QML/Lua via virtiofsd;
+      < 30 s cached mkosi repack.
+
+### CI pipeline
+
+- [ ] Set up GitHub Actions workflow (`.github/workflows/ci.yml`) to run
+      `cargo clippy --workspace -- -D warnings`, `qmllint`, `shellcheck`, and
+      secret scans on every push.
+- [ ] Add a `systemd-analyze security <unit>` automated threshold gate: parse
+      the numeric exposure score from output and fail if > 2.0 per custom
+      service (no named-band labels; use the numeric score directly).
+
+**Exit criteria:**
+- [ ] `mkosi build` produces a bootable image on a clean host.
+- [ ] `mkosi qemu` boots to a login prompt with zero failed units.
+- [ ] No duplicate session daemons (verified by `systemctl --user list-units`
+      and a process-collision check in `tests/run-vm-qa.sh`).
+
+---
+
+## Phase 1 — Verified Bootable Base
+
+**Goal:** A cryptographically verified, immutable base OS with secure boot,
+atomic updates, and hardware enablement.
+
+### Boot chain
+
+- [ ] Implement the GPT disk layout (see [Developer Guide](../docs/guides/developer-guide.md)
+      and `systemd-repart` documentation for partition syntax):
+      - [ ] EFI System Partition running systemd-boot with ukify-signed Unified
+            Kernel Images (see `ukify` documentation for signing invocation and
+            key-management steps).
+      - [ ] `/boot` (xboot.data) partition.
+      - [ ] Dual A/B read-only dm-verity `/usr` partitions protected by root
+            hashes embedded in the signed UKI.
+      - [ ] LUKS2-encrypted Btrfs persistent volume (`/etc`, `@var`, `@home`).
+- [ ] Configure `systemd-repart` partition generation (see
+      `systemd-repart(8)` and `systemd-repart` documentation for configuration
+      syntax).
+- [ ] Set up optional TPM 2.0 PCR sealing with passphrase fallback.
+- [ ] Configure dual A/B atomic updates with single-reboot rollback.
+
+### Base OS
+
+- [ ] Install and configure the 7.0+ backports kernel (for GPU VRAM cgroup
+      accounting — verify available interfaces against kernel documentation).
+- [ ] Install Hyprland 0.55.2+.
+- [ ] Install Quickshell 0.3.0+.
+- [ ] Install DuckDB 2.0.0.
+- [ ] Install Podman 5.x.
+- [ ] Install ntpd-rs 1.4+.
+- [ ] Retain standard `sudo` for CLI (until sudo-rs 0.2.13+ passes CI
+      validation).
+
+### Backports user-unit hygiene
+
+- [ ] Omit or globally mask `/etc/systemd/user/graphical-session.target.wants/`
+      symlinks for:
+      - [ ] `hyprpaper.service`
+      - [ ] `hypridle.service`
+      - [ ] `hyprpolkitagent.service`
+      - [ ] `hyprsunset.service`
+
+### GPU & Secure Boot driver matrix
+
+- [ ] Configure AMD (amdgpu) Mesa Vulkan/OpenGL stacks out of the box under
+      UEFI Secure Boot.
+- [ ] Configure Intel (xe / i915) Mesa Vulkan/OpenGL stacks out of the box
+      under UEFI Secure Boot.
+- [ ] Package NVIDIA support as an opt-in signed systemd-sysext driver image
+      (or dedicated build profile).
+- [ ] Implement a guided `mokutil` MOK enrollment flow during first boot.
+
+### Network & memory
+
+- [ ] Configure nftables default-deny inbound on external interfaces.
+- [ ] Set up zram (zstd, capped at 8 GiB).
+- [ ] Pair zram with encrypted disk swap.
+
+**Exit criteria:**
+- [ ] Verified boot works: dm-verity active, LUKS2 encrypted, A/B rollback
+      tested.
+- [ ] Cold boot to graphical login < 8 seconds from UEFI handoff on NVMe.
+- [ ] Idle system RAM (desktop ready, AI unloaded) 550–850 MB total system RSS.
+- [ ] Zero failed systemd units after boot.
+
+---
+
+## Phase 2 — Glassmorphic Desktop Shell
+
+**Goal:** A single-process QML shell with macOS-inspired frosted-glass
+ergonomics and Omarchy-class keyboard velocity.
+
+### Hyprland configuration
+
+- [ ] Create modular Lua scripts:
+      - [ ] `hyprland.lua` (main config)
+      - [ ] `bindings.lua` (keybinds)
+      - [ ] `monitors.lua` (displays)
+      - [ ] `rules.lua` (window rules)
+- [ ] Configure Hyprland 0.55.2+ with the modular Lua config.
+
+### Quickshell configuration
+
+- [ ] Create a single Quickshell 0.3.0+ process rendering:
+      - [ ] Top bar (workspaces, clock, Compute Pill, system tray).
+      - [ ] Floating dock (app launcher, window management).
+      - [ ] Super+Space Spotlight-style launcher.
+      - [ ] Notification center.
+      - [ ] OSDs (volume, brightness).
+      - [ ] Lock screen.
+      - [ ] polkit authentication dialog.
+
+### Workspace & window management
+
+- [ ] Implement instant workspace toggling (Super+Shift+F or top-bar mode
+      switch).
+- [ ] Support 3-finger trackpad workspace swipes.
+- [ ] Implement floating/tiling toggle (Super+Shift+F).
+- [ ] Ensure consistent window controls across modes.
+
+### Compute Pill
+
+- [ ] Create a persistent top-bar Compute Pill displaying:
+      - [ ] RAM pressure.
+      - [ ] GPU VRAM allocation.
+      - [ ] Active GGUF model status.
+      - [ ] One-click "Evict AI VRAM" button.
+
+### Adaptive glass & iGPU battery guard
+
+- [ ] Implement Hyprland dual-Kawase blur with static backdrop caching
+      (`new_optimizations = true`).
+- [ ] Add subtle QML specular borders on AC power.
+- [ ] Implement automatic "Translucent Matte (No-Blur)" profile on:
+      - [ ] Battery power.
+      - [ ] Thermal/power-saver profile.
+      - [ ] Software-rendered VM graphics (llvmpipe/virtio without virgl).
+- [ ] Ensure `domlyctl` and Quickshell switch profiles automatically.
+
+### Declarative themes
+
+- [ ] Create strictly validated TOML/JSON token files (palette, typography,
+      corner radius, blur level, wallpaper asset).
+- [ ] Implement `domlyctl theme apply` to compile themes atomically into
+      include-files for:
+      - [ ] Quickshell
+      - [ ] Hyprland
+      - [ ] Foot/Ghostty
+      - [ ] Neovim
+      - [ ] Harlequin
+      - [ ] btop
+      - [ ] Chromium
+- [ ] Ensure themes do not overwrite user-owned configuration overrides.
+
+**Exit criteria:**
+- [ ] Clean QEMU screendump renders of the shell without QML errors.
+- [ ] Idle iGPU utilization on battery power < 2% on static desktop (No-Blur
+      profile active), verified by `intel_gpu_top` / `amdgpu_top` sampled across
+      a 60-second idle window in `tests/run-vm-qa.sh`.
+- [ ] No duplicate session daemons (verified by `systemctl --user list-units`
+      and a process-collision check in `tests/run-vm-qa.sh`).
+
+---
+
+## Phase 3 — Control Plane & Secret Broker
+
+**Goal:** A memory-safe Rust control plane with in-memory secret injection and
+zero-plaintext credential governance.
+
+### domlyctl (CLI & Config Compiler)
+
+- [ ] Set up the Rust workspace with `#![forbid(unsafe_code)]` outside audited
+      FFI crates.
+- [ ] Implement the `domlyctl` CLI with subcommands:
+      - [ ] `domlyctl data init <dir>` — scaffold a data workspace.
+      - [ ] `domlyctl secret exec -- <cmd>` — execute with secrets (in-memory).
+      - [ ] `domlyctl gpu claim` — claim GPU for training.
+      - [ ] `domlyctl gpu release` — release GPU after training.
+      - [ ] `domlyctl gpu status` — check GPU status.
+      - [ ] `domlyctl pod up <template>` — launch lakehouse pods.
+      - [ ] `domlyctl pod down <template>` — stop lakehouse pods.
+      - [ ] `domlyctl pod list` — list running pods.
+      - [ ] `domlyctl theme apply` — apply declarative theme.
+      - [ ] `domlyctl ai recommend` — recommend GGUF quantization tiers.
+      - [ ] `domlyctl ai install <model>` — install a model.
+      - [ ] `domlyctl ai list` — list installed models.
+      - [ ] `domlyctl ai remove <model>` — remove a model.
+      - [ ] `domlyctl ai start` — start ai-supervisor.
+      - [ ] `domlyctl ai stop` — stop ai-supervisor.
+      - [ ] `domlyctl ai idle-unload` — idle-unload AI models.
+      - [ ] `domlyctl system health` — check system health.
+- [ ] Implement the theme compiler (atomic TOML/JSON → app configs).
+- [ ] Implement Btrfs snapshot orchestration.
+- [ ] Implement GPU VRAM claims.
+- [ ] Implement disposable Podman lakehouse templates.
+
+### SOPS + age secret broker
+
+- [ ] Ship SOPS and age in the base image.
+- [ ] Implement `domlyctl secret exec -- <cmd>` to decrypt project secrets
+      directly into child-process environment memory.
+- [ ] Ensure no `.env` files are written to disk.
+- [ ] Implement `domlyctl secret init` to initialize the secret store.
+- [ ] Implement `domlyctl secret list` to list secrets.
+- [ ] Implement `domlyctl secret rotate --service <name>` to rotate secrets.
+
+### Secret detection
+
+- [ ] Set up global Git pre-commit hooks (`./scripts/secret-scan.sh`) to scan
+      for plaintext cloud tokens, API keys, and database DSNs.
+- [ ] Set up Claude Code edit hooks (`.claude/hooks/secret-scan.sh`) to scan
+      for and block plaintext secrets in repo files and MCP JSON configurations.
+- [ ] Implement runtime secret-injection audit logging: `domlyctl secret exec`
+      invocations and which keys were decrypted are logged to the append-only
+      audit log.
+- [ ] Add a QEMU test that verifies secrets never touch disk as plaintext:
+      grep `/proc` and tmpfs after `domlyctl secret exec` to confirm no
+      plaintext leakage.
+
+### Privilege elevation
+
+- [ ] Route interactive privilege elevation through polkit rules with explicit
+      action prompts.
+- [ ] Configure network time sync via ntpd-rs (1.4+ from trixie).
+
+**Exit criteria:**
+- [ ] Secrets never touch disk as plaintext (verified by QEMU test that greps
+      `/proc` and tmpfs after `domlyctl secret exec`).
+- [ ] Custom daemon hardening score ≤ 2.0 numeric exposure score per custom
+      service (`systemd-analyze security <unit>` automated CI threshold gate;
+      parse the numeric score from output directly).
+- [ ] All `domlyctl` subcommands functional.
+
+---
+
+## Phase 4 — Data-Native Stack
+
+**Goal:** A complete data engineering and data science platform with
+OOM-resilient slices and rootless GPU containers.
+
+### data-quicklook (Columnar Inspector)
+
+- [ ] Implement the AppArmor-confined read-only worker invoked by Quickshell on
+      Space-bar preview.
+- [ ] Extract schema types, row counts, row-group/file sizes, null percentages,
+      min/max zone-map bounds, and a virtualized 50-row table preview from:
+      - [ ] `.parquet`
+      - [ ] `.arrow`
+      - [ ] `.ipc`
+      - [ ] `.csv`
+      - [ ] `.jsonl`
+      - [ ] `.duckdb`
+      - [ ] DuckLake
+      - [ ] Apache Iceberg `metadata.json`
+- [ ] Configure `data-quicklook` to read-only file descriptors only.
+- [ ] Create systemd unit file for `data-quicklook` with full sandboxing
+      directive set (`ProtectSystem=strict`, `ProtectHome=read-only`,
+      `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectKernelTunables=yes`,
+      `SystemCallFilter=@system-service`).
+
+### Curated analytical & reactive stack
+
+- [ ] Include DuckDB 2.0.0 with offline-cached parquet, json, postgres, and
+      ducklake extensions.
+- [ ] Include Harlequin SQL TUI.
+- [ ] Include uv, ruff, ty, and marimo.
+- [ ] Implement `domlyctl data init <dir>` to scaffold:
+      - [ ] A locked `pyproject.toml` (uv + polars + duckdb + marimo).
+      - [ ] `.sops.yaml` template.
+      - [ ] Local marimo-pair + HTTP MCP configuration.
+
+### OOM-resilient slices & VRAM arbitration
+
+- [ ] **Verify cgroup/unit properties**: check `systemd.resource-control(5)`
+      and current kernel documentation for available memory controller
+      properties. The "dmem" cgroup controller and properties like
+      `ManagedOOMPreference=` / `ManagedOOMMemoryPressure=` referenced in
+      source requirements may not exist in mainline Linux. Use verified
+      mechanisms: `MemoryLow=`, `MemoryHigh=`, `MemoryMax=`, `OOMPolicy=`,
+      `OOMScoreAdjust=`, and systemd-oomd policy configuration.
+- [ ] Configure three cgroup slices:
+      - [ ] `session-shell.slice` (Hyprland, Quickshell, primary terminal) with
+            `MemoryLow=2G` and appropriate `OOMPolicy=`.
+      - [ ] `data-workload.slice` (notebooks, uv run, DuckDB, Podman) with
+            appropriate `OOMScoreAdjust=`.
+      - [ ] `ai-inference.slice` (llama-server) with `OOMScoreAdjust=800`.
+- [ ] Set up systemd-oomd for slice management.
+- [ ] Configure zram (zstd, capped at 8 GiB) with encrypted disk swap.
+- [ ] **Research spike**: verify available GPU VRAM limiting interfaces.
+      Fallback: use nvidia-smi/CDI-based VRAM limits (see Phase 5 research
+      spike).
+- [ ] Implement an explicit `domlyctl gpu claim` pre-job hook that unloads
+      llama-server cleanly.
+
+### Rootless Podman 5.x & auto-CDI
+
+- [ ] Configure Podman 5.x for rootless execution (subuid/subgid + pasta).
+- [ ] Configure NVIDIA Container Toolkit (v1.18+) with
+      `nvidia-container-runtime.mode=cdi`.
+- [ ] Remove conflicting legacy OCI hook files.
+- [ ] Enable `nvidia-cdi-refresh.path/.service` to maintain
+      `/var/run/cdi/nvidia.yaml` across driver updates.
+- [ ] Implement `domlyctl pod up <template>` to launch disposable local pods:
+      - [ ] `postgres-pgvector` (port 5432)
+      - [ ] `s3-minio` (port 9000)
+      - [ ] `iceberg-rest-catalog` (port 8181)
+- [ ] All pod services are loopback-only (`127.0.0.1`) by default; any
+      exposed endpoint requires TLS 1.2+ (target 1.3) with a stated rationale.
+
+### Tenant isolation & data classification
+
+- [ ] Add PII/PHI classification tags on tenant-owned columns in lakehouse
+      templates (`postgres-pgvector`, `s3-minio`, `iceberg-rest-catalog`).
+- [ ] Enforce Row-Level Security in the data layer (e.g., RLS policies in
+      `postgres-pgvector`).
+- [ ] Configure private-bucket ACLs, versioning, and encryption for object
+      storage (`s3-minio`).
+- [ ] Log all access to tenant data in the append-only audit log.
+
+### Observability
+
+- [ ] All custom daemons emit structured logs (JSON to journald).
+- [ ] Export metrics for slice/VRAM/RAM budgets.
+- [ ] Wire alerting rules on SLOs.
+
+**Exit criteria:**
+- [ ] Data Quick Look latency < 150 ms from Space keypress to first QML frame
+      (100 MB local Parquet).
+- [ ] Hyprland/Quickshell survive a synthetic OOM allocation inside
+      `data-workload.slice`.
+- [ ] Rootless Podman pods start and stop cleanly.
+
+---
+
+## Phase 5 — Local AI Runtime
+
+**Goal:** A lazy-loaded, loopback-confined inference runtime with
+hardware-fitted model recommendations.
+
+### ai-supervisor (Inference Proxy)
+
+- [ ] **Research spike**: verify available cgroup interfaces for GPU VRAM
+      limiting against current kernel documentation. The "dmem" cgroup
+      controller referenced in source requirements may not exist in mainline
+      Linux. Fallback: use nvidia-smi/CDI-based VRAM limits and
+      `OOMScoreAdjust=`/`MemoryHigh=` for process priority.
+- [ ] Bind `127.0.0.1:11434` (OpenAI-compatible `/v1` endpoints) and
+      `/run/user/$UID/domly-ai.sock`.
+- [ ] Target < 8 MB idle RSS when unloaded.
+- [ ] Upon receiving an inference request, spawn llama-server in
+      `ai-inference.slice`.
+- [ ] Buffer concurrent HTTP requests while polling `/health` until startup
+      HTTP 503 responses clear.
+- [ ] Stream completions.
+- [ ] Terminate llama-server after a configurable idle timeout (default: 5
+      minutes).
+- [ ] Manage VRAM release via nvidia-smi/CDI-based limits (or verified
+      cgroup interfaces from the research spike).
+- [ ] Create systemd unit file for `ai-supervisor` with full sandboxing
+      directive set and loopback confinement (`IPAddressDeny=any`,
+      `IPAddressAllow=127.0.0.1 ::1`).
+
+### Hardware-fitted GGUF catalog
+
+- [ ] Implement `domlyctl ai recommend` to inspect:
+      - [ ] System RAM (total + available).
+      - [ ] iGPU shared memory aperture.
+      - [ ] CPU SIMD flags (AVX2, AVX-512, ARM NEON).
+      - [ ] Discrete GPU VRAM (Vulkan/CUDA/ROCm).
+- [ ] Recommend GGUF quantization tiers that preserve at least 6–8 GiB of
+      headroom for the desktop and analytical workloads.
+- [ ] Integrate hardware-fitted model selection into first-boot setup.
+
+### GPU VRAM arbitration
+
+- [ ] Implement `domlyctl gpu claim` pre-job hook that unloads llama-server
+      cleanly.
+- [ ] Implement `domlyctl gpu release` to release GPU after training.
+- [ ] Implement `domlyctl gpu status` to check GPU status.
+
+### first-boot (Onboarding Wizard)
+
+- [ ] Guide LUKS2/TPM2 enrollment.
+- [ ] Guide Secure Boot MOK enrollment (when NVIDIA sysext is selected).
+- [ ] Guide keyboard/layout selection (tiling vs. floating default).
+- [ ] Guide hardware-fitted GGUF model selection.
+
+**Exit criteria:**
+- [ ] Idle local AI standby overhead < 8 MB RSS; 0 MB GPU VRAM allocated prior
+      to first prompt.
+- [ ] Loopback confinement: `IPAddressDeny=any`, `IPAddressAllow=127.0.0.1
+      ::1` (or `PrivateNetwork=yes` over a Unix domain socket).
+- [ ] No external network egress path for local inference workers.
+
+---
+
+## Phase 6 — Agent Integration & MCP Firewall
+
+**Goal:** A typed, polkit-gated MCP bridge with a Schema-Only Data Firewall.
+
+### os-mcp-server (Agent & Data Bridge)
+
+- [ ] Create systemd unit file for `os-mcp-server` with full sandboxing
+      directive set (`ProtectSystem=strict`, `ProtectHome=read-only`,
+      `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectKernelTunables=yes`,
+      `SystemCallFilter=@system-service`).
+- [ ] Expose structured read-only MCP tools:
+      - [ ] `get_journal_errors`
+      - [ ] `inspect_coredump`
+      - [ ] `get_resource_pressure`
+      - [ ] `search_os_manual`
+      - [ ] `list_themes`
+- [ ] Expose system-mutating tools that reject arbitrary shell strings:
+      - [ ] `propose_config_patch`
+      - [ ] `switch_theme`
+      - [ ] `manage_pod`
+- [ ] Present a unified diff preview for system-mutating tools.
+- [ ] Require interactive polkit approval prior to atomic application.
+
+### Schema-Only MCP Data Firewall (DomGate)
+
+- [ ] Default `os-mcp-server` to SCHEMA_ONLY mode.
+- [ ] Allow agents and local LLMs to inspect:
+      - [ ] Table names.
+      - [ ] Column data types.
+      - [ ] Row counts.
+      - [ ] Null ratios.
+      - [ ] Structural EXPLAIN plans.
+- [ ] Block (require consent):
+      - [ ] Raw SELECT row queries.
+      - [ ] PII literal extraction.
+      - [ ] Full table scans.
+      - [ ] Cross-database joins.
+      - [ ] Time-bounded sampling.
+- [ ] Require the user to grant time-bounded table/file consent via polkit for
+      raw data access.
+
+**Exit criteria:**
+- [ ] Schema-Only MCP rejection of mock PII row queries (verified in QEMU).
+- [ ] Polkit confirmation dialogs for any system mutation or PII data sampling.
+- [ ] No arbitrary shell execution in `os-mcp-server`.
+
+---
+
+## Phase 7 — Security Hardening & Verification
+
+**Goal:** Enforced, audited security across all planes with automated
+verification.
+
+### AppArmor profiles
+
+- [ ] Create enforced AppArmor profiles for:
+      - [ ] `llama-server`
+      - [ ] `ai-supervisor`
+      - [ ] `os-mcp-server`
+      - [ ] `data-quicklook` (limiting to read-only file descriptors only)
+
+### systemd sandboxing
+
+- [ ] Create systemd unit files for each custom daemon with the full sandboxing
+      directive set baked in:
+      - [ ] `ProtectSystem=strict`
+      - [ ] `ProtectHome=read-only` (or `true`)
+      - [ ] `NoNewPrivileges=yes`
+      - [ ] `PrivateTmp=yes`
+      - [ ] `ProtectKernelTunables=yes`
+      - [ ] `SystemCallFilter=@system-service`
+- [ ] Specify system vs user scope and unit file location for each daemon
+      (e.g., `crates/ai-supervisor/packaging/ai-supervisor.service`).
+
+### nftables
+
+- [ ] Author versioned ruleset files under `security/nftables/` per ADR-009.
+- [ ] Configure default-deny inbound traffic on external interfaces.
+- [ ] Extend `tests/run-vm-qa.sh` with per-rule checks (e.g., an attempted
+      external inbound connection is dropped).
+
+### polkit rules
+
+- [ ] Author versioned policy files under `security/polkit/` per ADR-009.
+- [ ] Enumerate the polkit action IDs to be defined (gpu claim, theme apply,
+      pod management, MCP mutating tools, secret rotation).
+- [ ] Configure polkit rules with explicit action prompts for interactive
+      privilege elevation.
+- [ ] Integrate Quickshell polkit authentication dialog (pkexec vs a polkit
+      module — specify the mechanism).
+- [ ] Extend `tests/run-vm-qa.sh` with per-rule checks (e.g., an unauthenticated
+      polkit action is denied).
+
+### Audit logging
+
+- [ ] Implement append-only audit logging: immutable or forward-protected
+      journald storage (or `auditd`/`audispd` ruleset).
+- [ ] Cover secret access (`domlyctl secret exec` invocations and which keys
+      were decrypted).
+- [ ] Cover MCP data access (schema-only vs consent-granted queries, with the
+      consent grant's expiry).
+- [ ] Cover polkit elevation events.
+- [ ] Cover system mutations.
+- [ ] Add a QEMU suite check to `tests/run-vm-qa.sh` that verifies log entries
+      are produced for each event class and that the log cannot be truncated by
+      a confined service.
+
+### Headless QEMU verification suite
+
+- [ ] Verify zero failed systemd units and no duplicate session daemons.
+- [ ] Verify enforced AppArmor profiles, default-deny nftables, loopback AI
+      confinement, and active dm-verity.
+- [ ] Verify survival of Hyprland/Quickshell during a synthetic OOM allocation
+      inside `data-workload.slice`.
+- [ ] Verify Schema-Only MCP rejection of mock PII row queries.
+- [ ] Verify clean QEMU screendump renders of the shell and Data Quick Look
+      overlay without QML errors.
+
+### Security audit
+
+- [ ] Create `scripts/security-audit.sh` with the four domain checklists
+      (database, storage, network, secrets) per `docs/security/audit.md`.
+- [ ] Set up audit cadence per `docs/security/audit.md`:
+      - [ ] Monthly: all 10 items (penetration testing, code review, log
+            review, incident review, etc.).
+      - [ ] Quarterly: deep-dive reviews.
+      - [ ] Annual: comprehensive audit.
+- [ ] Generate audit reports:
+      - [ ] Compliant / non-compliant checklist.
+      - [ ] Security waiver requests.
+      - [ ] Data-flow traces.
+      - [ ] Vulnerability scans.
+      - [ ] Security timeline.
+      - [ ] Risk matrix.
+
+**Exit criteria:**
+- [ ] All security invariants enforced and verified (AppArmor, nftables, polkit,
+      sandboxing, audit logging, TLS, tenant isolation, data classification).
+- [ ] Custom daemon hardening score ≤ 2.0 numeric exposure score per custom
+      service (`systemd-analyze security <unit>` automated CI threshold gate;
+      parse the numeric score from output directly).
+- [ ] All QEMU verification checks pass (including audit log integrity and
+      per-rule nftables/polkit checks).
+
+---
+
+## Phase 8 — Release & Installer
+
+**Goal:** A shippable, installable ISO with a guided first-boot experience.
+
+### USB installer packaging
+
+- [ ] Package the USB installer: `domlyos-1.0-prism.iso`.
+- [ ] Test the installer on reference hardware (4-core/8-thread x86_64, NVMe
+      SSD, 16–32 GB RAM, integrated Intel/AMD graphics).
+
+### First-boot wizard
+
+- [ ] Guide language and keyboard selection.
+- [ ] Guide LUKS2/TPM2 enrollment for disk encryption.
+- [ ] Guide Secure Boot MOK enrollment (when NVIDIA sysext is selected).
+- [ ] Guide keyboard/layout selection (tiling vs. floating default).
+- [ ] Guide hardware-fitted GGUF model selection for local AI.
+
+### Release naming
+
+- [ ] Release as **DomlyOS 1.0 "Prism"**.
+
+### Documentation
+
+- [ ] Write the getting-started guide (installation and first steps).
+- [ ] Write the user guide (daily use and workflows).
+- [ ] Write the developer guide (building on or extending DomlyOS).
+- [ ] Write the operations runbook (daily operations).
+- [ ] Write the troubleshooting runbook (common issues).
+
+**Exit criteria:**
+- [ ] ISO installs successfully on reference hardware.
+- [ ] First-boot wizard completes without errors.
+- [ ] All documentation reviewed and published.
+
+---
+
+## Tracking
+
+A phase is **done** only when all its checkboxes above are checked **and** its
+exit criteria from [PLAN.md](./PLAN.md) pass. Track progress by checking off
+individual tasks; the exit criteria for each phase are the authoritative
+completion gate.
+
+---
+
+**Made with ❤️ by the DomlyOS Team**
+
+*Data & On-device Models, Locally Yours — because your data deserves respect.*

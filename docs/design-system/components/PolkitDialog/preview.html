@@ -1,0 +1,17 @@
+<!-- @dsCard group="Security" height=440 width=760 subtitle="Agent config change: action, target, diff, then ask" -->
+<div class="dm-root" style="position:relative;background:var(--ground);padding:28px 16px;display:flex;justify-content:center">
+ <div style="position:absolute;inset:0;background:var(--scrim)"></div>
+ <div class="dm-glass is-overlay" role="dialog" aria-labelledby="pk-t" style="position:relative;width:520px;border-radius:var(--radius-lg);padding:24px">
+  <div style="display:flex;gap:12px;align-items:flex-start">
+   <span style="color:var(--accent-ink)"><svg class="dm-icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+   <div><div id="pk-t" style="font:650 20px/26px var(--font-sans);letter-spacing:-0.01em">Authentication required</div>
+   <div class="dm-muted" style="margin-top:4px"><span class="dm-mono" style="font-size:13px">os-mcp-server</span> wants to change <span class="dm-mono" style="font-size:13px">/etc/hypr/rules.lua</span> on behalf of Claude Code.</div></div>
+  </div>
+  <pre class="dm-mono" style="margin:16px 0 0;padding:12px;border-radius:var(--radius-md);background:var(--surface-sunken);border:1px solid var(--border);font-size:12px;line-height:18px;white-space:pre;overflow:hidden"><span class="dm-subtle">@@ rules.lua:14 @@</span>
+<span style="color:var(--status-danger)">- rule("float", { class = "pavucontrol" })</span>
+<span style="color:var(--status-ok)">+ rule("float", { class = "pavucontrol", size = { 720, 480 } })</span></pre>
+  <label style="display:block;margin-top:16px;font:550 12px/16px var(--font-sans)" class="dm-muted" for="pk-p">Password for bert</label>
+  <div id="pk-p" style="margin-top:6px;height:36px;border-radius:var(--radius-sm);border:1px solid var(--focus-ring);box-shadow:0 0 0 1px var(--focus-ring);background:var(--surface-sunken);display:flex;align-items:center;padding:0 12px;letter-spacing:3px">••••••••</div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px"><button class="dm-btn secondary">Deny</button><button class="dm-btn primary">Approve change</button></div>
+ </div>
+</div>

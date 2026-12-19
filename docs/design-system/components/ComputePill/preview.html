@@ -1,0 +1,14 @@
+<!-- @dsCard group="Shell" height=170 subtitle="RAM pressure, VRAM, active model, one-click evict (REQ-UI-02)" -->
+<div class="dm-root dm-wall" style="display:flex;flex-direction:column;gap:14px;padding:20px;align-items:flex-start">
+ <div class="dm-glass" style="display:inline-flex;align-items:center;gap:12px;height:30px;padding:0 6px 0 12px;border-radius:var(--radius-pill);font:550 12px/16px var(--font-sans)">
+  <span style="display:inline-flex;align-items:center;gap:6px"><span class="dm-muted">RAM</span><span class="dm-meter"><i style="width:62%"></i></span><span class="dm-num">62%</span></span>
+  <span style="display:inline-flex;align-items:center;gap:6px"><span class="dm-muted">VRAM</span><span class="dm-meter vram"><i style="width:68%"></i></span><span class="dm-num">5.1/7.5 GB</span></span>
+  <span style="display:inline-flex;align-items:center;gap:6px"><span class="dm-dot warm"></span><span class="dm-mono" style="font-size:12px">qwen3-8b-q4</span></span>
+  <button class="dm-btn warm sm" style="border-radius:var(--radius-pill)">Evict</button>
+ </div>
+ <div class="dm-glass" style="display:inline-flex;align-items:center;gap:12px;height:30px;padding:0 12px;border-radius:var(--radius-pill);font:550 12px/16px var(--font-sans)">
+  <span style="display:inline-flex;align-items:center;gap:6px"><span class="dm-muted">RAM</span><span class="dm-meter warn"><i style="width:88%"></i></span><span class="dm-num" style="color:var(--status-warn)">88% high</span></span>
+  <span style="display:inline-flex;align-items:center;gap:6px"><span class="dm-muted">VRAM</span><span class="dm-meter vram"><i style="width:4%"></i></span><span class="dm-num">0.3/7.5 GB</span></span>
+  <span class="dm-subtle">No model loaded</span>
+ </div>
+</div>

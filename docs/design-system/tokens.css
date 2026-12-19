@@ -1,0 +1,213 @@
+/* Domly — generated from tokens.json */
+:root, [data-theme="glass"] {
+  --dom-300: #20c7ea; /* Dominik's side of the mark: the bright cyan of the "O" in the wordmark. Brand fills, active indicators, focus rings on dark grounds. Text on it uses on-accent. */
+  --dom-400: #54a4d2; /* Mid blue from the mark's left edges. Secondary brand fills, the RAM meter's far end, illustration. */
+  --dom-500: #4e82cb; /* Deep blue from the mark's lower left. Illustration and the cool end of the brand gradient only; never text on ground-dark. */
+  --lylah-300: #fa904e; /* Lylah's side of the mark: the warm orange at the top of the "S". Local AI activity, the VRAM meter, the warm end of the brand gradient. */
+  --lylah-400: #fa6653; /* Coral from the middle of the "S". Brand illustration and the AI model badge fill. */
+  --lylah-500: #fa4d52; /* Red coral at the foot of the "S". Illustration and gradient stop only; never as an error color (use status-danger). */
+  --ground: #0b0f1a; /* Desktop ground and lock screen base, sampled from the lockup background. Wallpaper sits on it. */
+  --surface-1: rgba(14, 20, 33, 0.82); /* Glass panels: top bar, dock, launcher, notification cards, Quick Look. Glass blurs what is behind it; Matte is opaque. */
+  --surface-2: rgba(255, 255, 255, 0.06); /* Rows, fields and cards inside a surface-1 panel. */
+  --surface-3: rgba(255, 255, 255, 0.11); /* Hover and pressed fills inside panels; meter tracks. */
+  --surface-sunken: rgba(0, 0, 0, 0.28); /* Inset wells: search field in the launcher, code and SQL blocks, table headers. */
+  --scrim: rgba(5, 8, 14, 0.55); /* Dims the desktop behind polkit dialogs and the launcher. */
+  --border: rgba(255, 255, 255, 0.12); /* Hairline edge of every panel and divider between rows. */
+  --border-strong: rgba(255, 255, 255, 0.26); /* Field outlines and control borders that must read at 3:1. */
+  --specular: rgba(255, 255, 255, 0.30); /* The 1px top highlight on glass panels (REQ-UI-03 specular border). Matte replaces it with a flat line. */
+  --ink: #fdfdfd; /* Primary text and icons on ground and every surface. The white of the wordmark. */
+  --ink-muted: #b4bac4; /* Secondary text: descriptions, inactive tabs, notification bodies. */
+  --ink-subtle: #a6adb8; /* Metadata, timestamps, placeholder text. Close to the lockup's tagline gray. */
+  --accent: var(--dom-300); /* Primary action fill, selected items, toggles on. Dom cyan on dark; a deeper teal on Light so white text holds 4.5:1. */
+  --accent-hover: #4fd4f0; /* Hover state of accent fills. */
+  --on-accent: #0b0f1a; /* Text and icons on accent fills. */
+  --accent-ink: var(--dom-300); /* Accent used as text: links, active workspace number, keyboard hints. */
+  --warm: var(--lylah-300); /* Lylah orange for local AI: model loaded, inference running, the Evict AI VRAM action. Also readable as text. */
+  --focus-ring: var(--dom-300); /* 2px keyboard focus outline, offset 2px. Every focusable element. */
+  --status-ok: #4fd8a4; /* Healthy, verified, saved. Pair with an icon or label, never color alone. */
+  --status-warn: #f5c04a; /* Memory pressure above 75%, on battery, unsigned image. */
+  --status-danger: #ff8a93; /* Failed, denied, OOM kill, destructive confirm. */
+  --meter-ram: var(--dom-300); /* Compute Pill RAM pressure bar. */
+  --meter-vram: var(--lylah-300); /* Compute Pill GPU VRAM bar. */
+  --dtype-int: #7cc0ff; /* Quick Look schema chip: integer columns. */
+  --dtype-float: var(--dom-300); /* Quick Look schema chip: float and decimal columns. */
+  --dtype-string: #c9b6ff; /* Quick Look schema chip: VARCHAR and text. */
+  --dtype-time: var(--lylah-300); /* Quick Look schema chip: DATE, TIMESTAMP, INTERVAL. */
+  --dtype-bool: #4fd8a4; /* Quick Look schema chip: BOOLEAN. */
+  --dtype-nested: #f5c04a; /* Quick Look schema chip: STRUCT, LIST, MAP, VARIANT. */
+  --shadow-panel: inset 0 1px 0 0 rgba(255, 255, 255, 0.10), 0 12px 40px -8px rgba(0, 0, 0, 0.55); /* Bar, dock, notification cards. */
+  --shadow-overlay: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 32px 80px -16px rgba(0, 0, 0, 0.70); /* Launcher, Quick Look and polkit dialog: anything that floats over windows. */
+}
+[data-theme="matte"] {
+  --ground: #0b0f1a;
+  --surface-1: #141b29;
+  --surface-2: #1b2333;
+  --surface-3: #232d40;
+  --surface-sunken: #080b13;
+  --scrim: rgba(5, 8, 14, 0.82);
+  --border: #2c3649;
+  --border-strong: #4a566c;
+  --specular: #3a4558;
+  --ink: #ffffff;
+  --ink-muted: #c3c9d2;
+  --ink-subtle: #9aa2ae;
+  --accent: var(--dom-300);
+  --accent-hover: #4fd4f0;
+  --on-accent: #0b0f1a;
+  --accent-ink: var(--dom-300);
+  --warm: var(--lylah-300);
+  --focus-ring: var(--dom-300);
+  --status-ok: #4fd8a4;
+  --status-warn: #f5c04a;
+  --status-danger: #ff8a93;
+  --meter-ram: var(--dom-300);
+  --meter-vram: var(--lylah-300);
+  --dtype-int: #7cc0ff;
+  --dtype-float: var(--dom-300);
+  --dtype-string: #c9b6ff;
+  --dtype-time: var(--lylah-300);
+  --dtype-bool: #4fd8a4;
+  --dtype-nested: #f5c04a;
+  --shadow-panel: 0 8px 24px -6px rgba(0, 0, 0, 0.60);
+  --shadow-overlay: 0 24px 64px -16px rgba(0, 0, 0, 0.75);
+}
+[data-theme="light"] {
+  --ground: #eef2f7;
+  --surface-1: rgba(255, 255, 255, 0.90);
+  --surface-2: rgba(11, 15, 26, 0.04);
+  --surface-3: rgba(11, 15, 26, 0.08);
+  --surface-sunken: rgba(11, 15, 26, 0.06);
+  --scrim: rgba(11, 15, 26, 0.35);
+  --border: rgba(11, 15, 26, 0.12);
+  --border-strong: rgba(11, 15, 26, 0.28);
+  --specular: rgba(255, 255, 255, 0.95);
+  --ink: #0b0f1a;
+  --ink-muted: #3d4556;
+  --ink-subtle: #545c6e;
+  --accent: #0a7a9c;
+  --accent-hover: #086a88;
+  --on-accent: #ffffff;
+  --accent-ink: #075f7a;
+  --warm: #9a420e;
+  --focus-ring: #086a88;
+  --status-ok: #0c6b47;
+  --status-warn: #7a4f00;
+  --status-danger: #b0202f;
+  --meter-ram: #0a7a9c;
+  --meter-vram: #b4511a;
+  --dtype-int: #1f5fa8;
+  --dtype-float: #075f7a;
+  --dtype-string: #5b3fa6;
+  --dtype-time: #a04510;
+  --dtype-bool: #0c6b47;
+  --dtype-nested: #7a4f00;
+  --shadow-panel: inset 0 1px 0 0 rgba(255, 255, 255, 0.90), 0 12px 32px -10px rgba(11, 15, 26, 0.25);
+  --shadow-overlay: inset 0 1px 0 0 rgba(255, 255, 255, 0.95), 0 32px 72px -18px rgba(11, 15, 26, 0.35);
+}
+:root {
+  --space-1: 4px; /* Icon to label gap, chip padding. The 4px grid unit. */
+  --space-2: 8px; /* Gap between bar items and dock icons; row padding block. */
+  --space-3: 12px; /* Row padding inline; gap between stacked notifications. */
+  --space-4: 16px; /* Panel padding; gap from screen edge to floating dock and bar. */
+  --space-5: 24px; /* Dialog and launcher padding. */
+  --space-6: 32px; /* Section gaps in settings and first boot. */
+  --space-7: 48px; /* Launcher offset from the top edge; first-boot margins. */
+  --space-8: 64px; /* Lock screen and first-boot hero spacing. */
+  --radius-xs: 6px; /* Chips, keyboard hint caps, schema type badges. */
+  --radius-sm: 10px; /* Buttons, fields, launcher result rows, dock icon tiles. */
+  --radius-md: 14px; /* Cards inside panels, notification cards, Hyprland window rounding. */
+  --radius-lg: 20px; /* Panels: launcher, Quick Look, polkit dialog, notification center. */
+  --radius-xl: 28px; /* The floating dock. */
+  --radius-pill: 999px; /* Top bar, Compute Pill, toggles, meter bars. */
+  --blur-chip: 12px; /* Small floating chips and OSDs. */
+  --blur-panel: 24px; /* Bar, dock, notification cards. */
+  --blur-overlay: 40px; /* Launcher, Quick Look, polkit dialog. */
+  --font-sans: Inter, "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Variable", ui-monospace, monospace;
+  --text-display: 800 56px/60px var(--font-sans); /* Wordmark-scale type: first-boot welcome, lock screen clock. */
+  --text-title-lg: 700 28px/34px var(--font-sans); /* First-boot wizard steps, settings page titles. */
+  --text-title: 650 20px/26px var(--font-sans); /* Panel and dialog titles, Quick Look file name. */
+  --text-body: 400 14px/20px var(--font-sans); /* Default UI text in panels, dialogs and notifications. */
+  --text-body-strong: 600 14px/20px var(--font-sans); /* Notification titles, list item names, button labels. */
+  --text-body-sm: 400 13px/18px var(--font-sans); /* Top bar text, secondary rows, notification bodies. */
+  --text-label: 550 12px/16px var(--font-sans); /* Meter labels, chips, keyboard hints. Sentence case; no tracked uppercase. */
+  --text-mono: 400 13px/20px var(--font-mono); /* Terminal (Foot or Ghostty), Harlequin, Quick Look cells, diffs in polkit prompts. */
+  --text-mono-sm: 500 12px/16px var(--font-mono); /* Schema types, byte sizes, model names in the Compute Pill. */
+}
+.display {
+  font-family: var(--font-sans);
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.title-lg {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.mono-sm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/Inter-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}

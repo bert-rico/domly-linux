@@ -1,0 +1,9 @@
+[package]
+name = "first-boot"
+version = "0.1.0"
+edition = "2021"
+description = "DomlyOS first-boot (Phase 0 scaffold; implementation lands in a later phase)"
+license = "MIT"
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -1,0 +1,50 @@
+# =============================================================================
+# DomlyOS — Rust workspace
+# =============================================================================
+# Memory-safe control plane, privilege boundaries, secret brokers, and
+# file-inspection workers. GPU compositors and tensor math kernels stay in
+# C/C++/Rust upstream (Hyprland, Quickshell, llama.cpp, DuckDB) — see
+# ADR-002 (Hybrid Rust Allocation Strategy).
+#
+# Security invariant (AGENTS.md §2.2, ADR-002): no `unsafe` outside audited
+# FFI crates. Enforced workspace-wide below; no member may opt out.
+# =============================================================================
+
+[workspace]
+members = [
+    "crates/domlyctl",
+    "crates/ai-supervisor",
+    "crates/os-mcp-server",
+    "crates/data-quicklook",
+    "crates/first-boot",
+]
+resolver = "2"
+
+# -----------------------------------------------------------------------------
+# Workspace-wide lint policy
+# -----------------------------------------------------------------------------
+# `unsafe_code = forbid` is a hard guarantee enforced at the workspace level.
+# Individual crates cannot re-enable it. CI turns every warning into a hard
+# error (`-- -D warnings`), so the lint set below stays at the default +
+# restriction level — no pedantic group, which would flag stylistic nits.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+# The control plane is security-critical; deny the lints that catch the
+# mistakes that matter most here.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+# -----------------------------------------------------------------------------
+# Shared dependency versions
+# -----------------------------------------------------------------------------
+# Members inherit these via `{ dependency.workspace = true }`. Versions are
+# pinned here so the image build is reproducible (see AGENTS.md §2.2 and the
+# DEB822 pinning rules). Dependencies are added as members actually use them
+# (Phase 3+); an empty table here is correct for the Phase 0 scaffold.
+[workspace.dependencies]

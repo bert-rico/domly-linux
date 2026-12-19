@@ -1,0 +1,106 @@
+{
+  "manifestVersion": 3,
+  "name": "Domly",
+  "namespace": "Domly",
+  "files": [
+    "assets/Logos/README.md",
+    "components/Button/README.md",
+    "components/Chip/README.md",
+    "components/ComputePill/README.md",
+    "components/Dock/README.md",
+    "components/Launcher/README.md",
+    "components/Notification/README.md",
+    "components/PolkitDialog/README.md",
+    "components/QuickLook/README.md",
+    "components/TopBar/README.md",
+    "components/bundle.css",
+    "fonts/Inter-Variable.woff2",
+    "fonts/JetBrainsMono-Variable.woff2",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Primitives",
+      "summary": "Buttons trigger one action; label them with a verb and the object."
+    },
+    {
+      "name": "Chip",
+      "group": "Primitives",
+      "summary": "Chips label, keycaps teach shortcuts, and data type chips tag columns."
+    },
+    {
+      "name": "ComputePill",
+      "group": "Shell",
+      "summary": "The Compute Pill shows RAM pressure, GPU VRAM, the loaded local model and an Evict action, always visible in the top bar (REQ-UI-02)."
+    },
+    {
+      "name": "Dock",
+      "group": "Shell",
+      "summary": "The dock floats space-4 above the bottom edge, centered, on surface-1 glass with radius-xl."
+    },
+    {
+      "name": "Launcher",
+      "group": "Shell",
+      "summary": "Super+Space opens the launcher: one search field over grouped results for apps, files, commands and the local model."
+    },
+    {
+      "name": "Notification",
+      "group": "Shell",
+      "summary": "Notifications stack top right, 380px wide, space-3 apart, on surface-1 glass with radius-md."
+    },
+    {
+      "name": "PolkitDialog",
+      "group": "Security",
+      "summary": "The polkit dialog is the only way anything, including an AI agent, changes the system (REQ-AI-03)."
+    },
+    {
+      "name": "QuickLook",
+      "group": "Data",
+      "summary": "Quick Look is the Space-bar preview for Parquet, Arrow, CSV, JSONL, DuckDB, DuckLake and Iceberg metadata (REQ-DATA-01)."
+    },
+    {
+      "name": "TopBar",
+      "group": "Shell",
+      "summary": "The top bar is a floating pill 40px tall, space-4 from the top and side edges, on surface-1 glass with radius-pill."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "domly-lockup-dark.jpg",
+        "domly-mark.jpg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/domly-lockup-dark.jpg",
+          "id": "ed9c20172ff48190af1d46733b79e321"
+        },
+        {
+          "path": "assets/Logos/domly-mark.jpg",
+          "id": "768b2d8fd8e0307ef13cbd85de232a76"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/domly-lockup-dark.jpg": {
+        "store": "blob",
+        "id": "ed9c20172ff48190af1d46733b79e321",
+        "bytes": 348224,
+        "type": "image/jpeg"
+      },
+      "assets/Logos/domly-mark.jpg": {
+        "store": "blob",
+        "id": "768b2d8fd8e0307ef13cbd85de232a76",
+        "bytes": 158842,
+        "type": "image/jpeg"
+      }
+    },
+    "blobBytesUsed": 507066
+  }
+}

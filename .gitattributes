@@ -1,0 +1,111 @@
+# =============================================================================
+# DomlyOS .gitattributes
+# =============================================================================
+# Line-ending and merge-driver policy for the monorepo. The distribution is
+# built on Linux, so every text file is normalised to LF in the index and
+# checked out with native line endings. Binary artifacts are marked explicitly
+# so they are never mangled by a text filter.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Default: auto-detect, but normalise to LF in the index
+# -----------------------------------------------------------------------------
+* text=auto eol=lf
+
+# -----------------------------------------------------------------------------
+# Shell & scripting — always LF, always executable-ready
+# -----------------------------------------------------------------------------
+*.sh      text eol=lf
+*.bash    text eol=lf
+*.zsh     text eol=lf
+*.fish    text eol=lf
+
+# -----------------------------------------------------------------------------
+# Declarative configuration — LF, never CRLF (mkosi/apt/systemd are LF-only)
+# -----------------------------------------------------------------------------
+*.conf    text eol=lf
+*.sources text eol=lf
+*.rules   text eol=lf
+*.policy  text eol=lf
+*.nft     text eol=lf
+
+# -----------------------------------------------------------------------------
+# Structured data — LF
+# -----------------------------------------------------------------------------
+*.toml    text eol=lf
+*.json    text eol=lf
+*.jsonl   text eol=lf
+*.yaml    text eol=lf
+*.yml     text eol=lf
+*.xml     text eol=lf
+*.csv     text eol=lf
+*.tsv     text eol=lf
+
+# -----------------------------------------------------------------------------
+# Source — LF
+# -----------------------------------------------------------------------------
+*.rs      text eol=lf
+*.py      text eol=lf
+*.qml     text eol=lf
+*.lua     text eol=lf
+*.js      text eol=lf
+*.ts      text eol=lf
+*.md      text eol=lf
+*.txt     text eol=lf
+
+# Windows batch files must stay CRLF to run
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+
+# -----------------------------------------------------------------------------
+# Binary — never treat as text
+# -----------------------------------------------------------------------------
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.ico     binary
+*.svg     text
+*.woff    binary
+*.woff2   binary
+*.ttf     binary
+*.eot     binary
+*.otf     binary
+
+# -----------------------------------------------------------------------------
+# DomlyOS distribution artifacts — binary, never diffed
+# -----------------------------------------------------------------------------
+*.iso     binary
+*.img     binary
+*.raw     binary
+*.qcow2   binary
+*.vdi     binary
+*.vmdk    binary
+*.tar     binary
+*.tar.gz  binary
+*.tgz     binary
+*.gz      binary
+*.bz2     binary
+*.xz      binary
+*.zst     binary
+*.woff2   binary
+
+# Model weights
+*.gguf    binary
+*.ggml    binary
+*.pt      binary
+*.pth     binary
+*.onnx    binary
+*.h5      binary
+*.pb      binary
+
+# -----------------------------------------------------------------------------
+# Merge strategy
+# -----------------------------------------------------------------------------
+# Lockfiles: merge conflicts are never resolvable by hand safely.
+*.lock    merge=binary
+Cargo.lock merge=binary
+poetry.lock merge=binary
+package-lock.json merge=binary
+yarn.lock   merge=binary
+pnpm-lock.yaml merge=binary

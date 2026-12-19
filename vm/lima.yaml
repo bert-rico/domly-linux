@@ -1,0 +1,77 @@
+# =============================================================================
+# DomlyOS — local build/test VM (Lima)
+# =============================================================================
+# A small, reproducible Debian 13 ("trixie") VM used to exercise the mkosi
+# build harness and the headless QEMU verification suite on hosts that lack
+# mkosi/QEMU natively (e.g. macOS). Version-controlled so the test
+# environment is reproducible (Infrastructure-as-Code, AGENTS.md §2.7).
+#
+# Usage:
+#   limactl start --name domlyos-build --tty=false vm/lima.yaml
+#   limactl shell domlyos-build
+#
+# Sizing is intentionally small: this VM runs the build and the headless QA
+# suite, not a production workload. The host repo is mounted read-write so
+# build artifacts (mkosi cache, output image) land back in the workspace.
+#
+# vmType is vz: on macOS the qemu backend's default mount type is 9p, which the
+# Debian 13 guest kernel does not support. vz uses virtiofs, which does.
+# =============================================================================
+minimumLimaVersion: 2.0.0
+
+base:
+  - template:debian-13
+
+vmType: vz
+
+cpus: 2
+memory: "4GiB"
+disk: "40GiB"
+
+# Mount the monorepo read-write. The repo lives on a separate volume
+# (/Volumes/...), so reference the absolute host path, not $HOME.
+mounts:
+  - location: "/Volumes/devops/Open-Source/AthenaOS"
+    mountPoint: "/workspace/athenaos"
+    writable: true
+
+# Provision the build toolchain on first boot. Idempotent: re-runs are cheap.
+provision:
+  - mode: system
+    script: |-
+      #!/bin/bash
+      set -eux -o pipefail
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update
+      apt-get install -y --no-install-recommends \
+        ca-certificates curl gnupg git jq \
+        build-essential debootstrap squashfs-tools \
+        systemd-container podman \
+        qemu-system-x86 qemu-utils ovmf \
+        cryptsetup lvm2 dmraid \
+        apparmor apparmor-utils nftables \
+        sops age
+      # mkosi is not packaged in Debian; install the upstream release script.
+      if ! command -v mkosi >/dev/null 2>&1; then
+        curl -fsSL -o /usr/local/bin/mkosi \
+          https://raw.githubusercontent.com/systemd/mkosi/main/mkosi.py \
+          && chmod +x /usr/local/bin/mkosi || true
+      fi
+  - mode: user
+    script: |-
+      #!/bin/bash
+      set -eux -o pipefail
+      # Rust toolchain for the workspace (matches the host toolchain).
+      if ! command -v rustup >/dev/null 2>&1; then
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+      fi
+
+# Readiness probe: the toolchain must be present before the build runs.
+probes:
+  - mode: readiness
+    description: "mkosi and cargo available in the guest"
+    hint: "Toolchain provisioning failed; see /var/log/cloud-init-output.log in the guest."
+    script: |-
+      #!/bin/bash
+      set -uo pipefail
+      timeout 30s bash -c 'until command -v mkosi >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1; do sleep 3; done'

@@ -1,0 +1,356 @@
+# =============================================================================
+# DomlyOS .gitignore
+# =============================================================================
+# This .gitignore is for the DomlyOS distribution. It ensures that secrets,
+# build artifacts, and user-specific configuration are not committed.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Secrets & Credentials (CRITICAL)
+# -----------------------------------------------------------------------------
+# NEVER commit these files. They may contain secrets, API keys, or passwords.
+
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# SOPS encrypted files (commit .sops.yaml, but not the encrypted secrets)
+# Note: .sops.yaml should be committed, but the encrypted secret files
+# themselves should be handled with care.
+# secrets.yaml
+# secrets.json
+# *.enc.yaml
+# *.enc.json
+
+# age encryption keys
+age.key
+age.pub
+
+# API keys
+api_keys.json
+credentials.json
+service-account.json
+
+# -----------------------------------------------------------------------------
+# Rust / Cargo
+# -----------------------------------------------------------------------------
+# Cargo.lock should be committed for binaries (not ignored)
+
+target/
+**/*.rs.bk
+*.rlib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Rust build artifacts
+build/
+dist/
+out/
+*.o
+*.obj
+*.lib
+*.a
+
+# -----------------------------------------------------------------------------
+# Python (for data tools, notebooks, scripts)
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python tooling
+.python-version
+poetry.lock
+Pipfile.lock
+
+# Jupyter notebooks
+.ipynb_checkpoints/
+*.nbconvert.html
+
+# -----------------------------------------------------------------------------
+# Data files (large, should not be committed)
+# -----------------------------------------------------------------------------
+# Data engineering artifacts
+*.parquet
+*.arrow
+*.ipc
+*.duckdb
+*.ducklake
+*.csv
+*.tsv
+*.jsonl
+*.xlsx
+*.xls
+
+# Database files
+*.sqlite
+*.sqlite3
+*.db
+*.sql.gz
+
+# Iceberg
+iceberg_metadata.json
+*.iceberg
+
+# Large data files
+*.tar.gz
+*.tar
+*.zip
+*.gz
+*.bz2
+*.xz
+*.7z
+
+# -----------------------------------------------------------------------------
+# Build artifacts
+# -----------------------------------------------------------------------------
+# mkosi build artifacts
+mkosi/.build/
+mkosi/build/
+mkosi/chunks/
+mkosi/packages/
+mkosi/*.tar
+mkosi/*.tar.gz
+mkosi/*.qcow2
+
+# QEMU
+*.qcow2
+*.img
+*.iso
+*.raw
+
+# Container images
+*.tar
+*.tar.gz
+*.tgz
+
+# -----------------------------------------------------------------------------
+# IDE & Editor
+# -----------------------------------------------------------------------------
+.vscode/
+.idea/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.netrwhist
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Sublime Text
+*.sublime-workspace
+
+# -----------------------------------------------------------------------------
+# OS
+# -----------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# -----------------------------------------------------------------------------
+# Node / JavaScript (for web tools, if any)
+# -----------------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.node_repl_history
+.npm
+.eslintcache
+
+# -----------------------------------------------------------------------------
+# Terraform (infrastructure as code)
+# -----------------------------------------------------------------------------
+# Terraform state files should not be committed
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+*.tfvars.json
+
+# -----------------------------------------------------------------------------
+# Docker / Podman
+# -----------------------------------------------------------------------------
+# Docker files should be committed, but not volumes
+docker/volumes/
+podman/volumes/
+
+# -----------------------------------------------------------------------------
+# Kubernetes
+# -----------------------------------------------------------------------------
+# Kubeconfig files should not be committed
+*.kubeconfig
+secrets.yaml
+config.json
+
+# -----------------------------------------------------------------------------
+# Testing & Coverage
+# -----------------------------------------------------------------------------
+coverage/
+.coverage
+.pytest_cache/
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# -----------------------------------------------------------------------------
+# Logs & Temporary files
+# -----------------------------------------------------------------------------
+logs/
+*.log
+tmp/
+*.tmp
+*.temp
+*.bak
+*.old
+
+# -----------------------------------------------------------------------------
+# User-specific configuration
+# -----------------------------------------------------------------------------
+# These files are user-specific and should not be committed
+config/local.toml
+config/user.toml
+*.local.toml
+*.local.json
+
+# -----------------------------------------------------------------------------
+# Miscellaneous
+# -----------------------------------------------------------------------------
+# Archives
+*.rar
+*.zip
+
+# Backup files
+*.backup
+*.bak
+
+# Windows
+*.bat
+*.cmd
+
+# Documentation builds
+_site/
+docs/_build/
+docs/build/
+
+# -----------------------------------------------------------------------------
+# DomlyOS specific
+# -----------------------------------------------------------------------------
+# DomlyOS build artifacts
+*.domlyos
+*.domlyos.tar.gz
+*.domlyos.iso
+
+# domlyctl configuration
+.domly.toml.local
+.domly.secrets.toml
+
+# Theme overrides (user-specific, not committed)
+config/themes/local/
+
+# Local AI models (should not be committed)
+models/
+*.gguf
+*.ggml
+*.bin
+model.bin
+
+# Local databases
+data/local/
+data/test/
+
+# Virtual machine images
+*.qcow2
+*.raw
+*.vdi
+*.vmdk
+
+# -----------------------------------------------------------------------------
+# Security & Audit
+# -----------------------------------------------------------------------------
+# Security audit results (may contain sensitive data)
+security-audit-results/
+audit-reports/
+
+# Secret scanner results
+.secrets/
+.scanner/
+
+# -----------------------------------------------------------------------------
+# AI & ML
+# -----------------------------------------------------------------------------
+# Model weights (large, should not be committed)
+*.pt
+*.pth
+*.onnx
+*.h5
+*.pb
+*.hdf5
+*.tflite
+*.mlmodel
+
+# Training datasets (may contain PII)
+datasets/
+training-data/
+validation-data/
+
+# Model checkpoints
+checkpoints/
+*.ckpt
+
+# AI / ML tools
+.mlflow/
+.wandb/
+.huggingface/
+.lm_evaluation_cache/
+
+# =============================================================================
+# END OF .gitignore
+# =============================================================================
+# Remember: NEVER commit secrets, credentials, or data that shouldn't be public.
+# =============================================================================

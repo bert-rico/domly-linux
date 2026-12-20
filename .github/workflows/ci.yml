@@ -1,0 +1,125 @@
+# =============================================================================
+# DomlyOS — CI pipeline
+# =============================================================================
+# Runs on every push and pull request against the supported branches.
+#
+# Gates (all must pass):
+#   - Rust lint:   cargo clippy --workspace -- -D warnings
+#   - Rust tests:  cargo test --workspace
+#   - QML lint:   qmllint on config/quickshell/**/*.qml (skipped if the
+#                 Qt tooling is unavailable on the runner)
+#   - Shell lint: shellcheck on scripts/**/*.sh and tests/**/*.sh
+#   - Secret scan: scripts/secret-scan.sh
+#   - Hardening:  scripts/hardening-gate.sh (systemd-analyze security threshold)
+#
+# The job runs inside the Debian 13 ("trixie") toolchain container so the
+# build environment matches the image the OS is built against (see
+# mkosi/mkosi.conf: Distribution=debian, Release=trixie).
+#
+# References:
+#   docs/PLAN.md — Phase 0 CI pipeline deliverable.
+#   docs/TODO.md — "Set up GitHub Actions workflow (.github/workflows/ci.yml)".
+#   CONTRIBUTING.md — "Pass all tests — ensure CI passes."
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint, test, and scan
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          # build-essential provides the C toolchain (cc, ld, libc) that rustc
+          # invokes to link test/bench binaries; a minimal trixie rootfs has none.
+          apt-get install -y --no-install-recommends \
+            ca-certificates \
+            curl \
+            git \
+            shellcheck \
+            build-essential
+
+      - name: Set up Rust (stable)
+        run: |
+          curl -sSf https://sh.rustup.rs \
+            | sh -s -- -y --default-toolchain stable --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Run cargo clippy (lint gate)
+        run: cargo clippy --workspace -- -D warnings
+
+      - name: Run cargo test (test gate)
+        run: cargo test --workspace
+
+      - name: Run qmllint (if available)
+        run: |
+          # qmllint ships with the Qt declarative tooling. Not every Debian
+          # release packages it, so skip gracefully when it is absent rather
+          # than failing the build on a missing host tool.
+          if command -v qmllint >/dev/null 2>&1; then
+            status=0
+            while IFS= read -r -d '' qml; do
+              echo "qmllint: $qml"
+              qmllint "$qml" || status=1
+            done < <(find config/quickshell -name '*.qml' -print0)
+            exit "$status"
+          fi
+          echo "::warning::qmllint not available on this runner; skipping QML lint"
+
+      - name: Run shellcheck
+        run: |
+          status=0
+          while IFS= read -r -d '' script; do
+            echo "shellcheck: $script"
+            shellcheck "$script" || status=1
+          done < <(find scripts tests -name '*.sh' -print0)
+          exit "$status"
+
+      - name: Secret scan
+        run: ./scripts/secret-scan.sh
+
+  security-audit:
+    name: Security audit and hardening gate
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates \
+            curl \
+            git \
+            systemd
+
+      - name: Run security audit
+        run: ./scripts/security-audit.sh
+
+      - name: Run hardening gate
+        run: ./scripts/hardening-gate.sh

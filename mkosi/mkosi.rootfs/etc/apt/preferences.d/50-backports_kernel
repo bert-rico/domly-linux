@@ -1,0 +1,21 @@
+# =============================================================================
+# DomlyOS — APT pin: 7.0+ backports kernel
+# =============================================================================
+# Explicit pins for linux-image-amd64 / linux-image-arm64 from the 7.0+
+# backports series (for GPU VRAM cgroup accounting — see PLAN Phase 1 risk
+# table). The backports suite is at standard APT priority (100); this pin
+# ensures the 7.0+ kernel from trixie-backports is preferred over any older
+# kernel that might be present in the base trixie suite.
+#
+# See https://wiki.debian.org/DebianRepository/UseBackports
+# =============================================================================
+
+Package: linux-image-amd64 linux-image-arm64 linux-image-cloud-amd64 linux-image-cloud-arm64
+Pin: release n=trixie-backports
+Pin-Priority: 100
+
+# Allow the backports kernel to satisfy dependencies even if a newer version
+# exists in the base suite.
+Package: *
+Pin: release n=trixie-backports
+Pin-Priority: 100

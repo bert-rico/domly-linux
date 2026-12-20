@@ -1,0 +1,40 @@
+# =============================================================================
+# DomlyOS — DEB822 APT sources (Debian 13 "trixie" + trixie-backports)
+# =============================================================================
+# DEB822 format (deb822) is the modern APT source format. This file configures
+# the base Debian trixie repository and the trixie-backports repository at
+# standard APT priority (100), per PLAN Phase 0 and ADR-009.
+#
+# trixie-backports provides the 7.0+ kernel and hardware-enablement packages
+# (Hyprland 0.55.2+, Quickshell 0.3.0+) per AGENTS.md §3.1.
+#
+# See https://askubuntu.com/questions/1263427/howto-configure-apt-with-deb822
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Base Debian trixie (stable) + updates + security
+# -----------------------------------------------------------------------------
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+# -----------------------------------------------------------------------------
+# Debian trixie security updates
+# -----------------------------------------------------------------------------
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+# -----------------------------------------------------------------------------
+# Debian trixie-backports (7.0+ kernel, Hyprland 0.55.2+, Quickshell 0.3.0+)
+# Standard APT priority (100); explicit pins below raise the kernel packages.
+# -----------------------------------------------------------------------------
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie-backports
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

@@ -1,0 +1,67 @@
+#!/bin/bash
+# =============================================================================
+# DomlyOS — mkosi post-install hook (unit hygiene)
+# =============================================================================
+# Runs inside the image after packages are installed, before the image is
+# finalized. Responsibilities:
+#   1. Mask colliding hypr* user units (hyprpaper/hypridle/hyprpolkitagent/
+#      hyprsunset) so DomlyOS owns the session lifecycle (ADR-009, PLAN Phase 1).
+#   2. Enable the three privilege slices (session-shell, data-workload,
+#      ai-inference) per ADR-005.
+#   3. Enable AppArmor and the CDI refresh path/service for GPU containers.
+#
+# See AGENTS.md §2.7 (Infrastructure as Code) and §4 (Security Invariants).
+# =============================================================================
+set -euo pipefail
+
+echo "[postinst] DomlyOS unit hygiene"
+
+# -----------------------------------------------------------------------------
+# 1. Mask colliding hypr* user units.
+#    Debian's hyprland package ships user units that collide with DomlyOS's
+#    own session management. We mask them globally so they never auto-start.
+# -----------------------------------------------------------------------------
+for unit in hyprpaper.service hypridle.service hyprpolkitagent.service hyprsunset.service; do
+    # Mask at the system level so the unit is never reachable, even via
+    # explicit dependency.
+    mkdir -p /etc/systemd/user
+    ln -sf /dev/null "/etc/systemd/user/${unit}"
+    echo "[postinst] masked ${unit}"
+done
+
+# -----------------------------------------------------------------------------
+# 2. Enable the three privilege slices (ADR-005).
+#    session-shell.slice  — Hyprland, Quickshell, primary terminal
+#    data-workload.slice  — notebooks, uv run, DuckDB, Podman
+#    ai-inference.slice   — llama-server
+# -----------------------------------------------------------------------------
+for slice in session-shell data-workload ai-inference; do
+    # Ensure the slice unit is enabled (it is a template; we enable the
+    # corresponding .slice unit file if present).
+    if [ -f "/usr/lib/systemd/system/${slice}.slice" ]; then
+        systemctl enable "${slice}.slice" 2>/dev/null || true
+        echo "[postinst] enabled ${slice}.slice"
+    fi
+done
+
+# -----------------------------------------------------------------------------
+# 3. Enable AppArmor.
+#    Ensure the AppArmor service is enabled so profiles are loaded at boot.
+# -----------------------------------------------------------------------------
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable apparmor 2>/dev/null || true
+    echo "[postinst] enabled apparmor"
+fi
+
+# -----------------------------------------------------------------------------
+# 4. Enable the CDI refresh path/service for GPU containers (ADR-007).
+#    nvidia-cdi-refresh.path/.service maintains /var/run/cdi/nvidia.yaml
+#    across driver updates.
+# -----------------------------------------------------------------------------
+if [ -f /usr/lib/systemd/system/nvidia-cdi-refresh.service ]; then
+    systemctl enable nvidia-cdi-refresh.path 2>/dev/null || true
+    systemctl enable nvidia-cdi-refresh.service 2>/dev/null || true
+    echo "[postinst] enabled nvidia-cdi-refresh"
+fi
+
+echo "[postinst] unit hygiene complete"

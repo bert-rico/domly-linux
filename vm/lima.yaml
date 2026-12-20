@@ -51,11 +51,14 @@ provision:
         cryptsetup lvm2 dmraid \
         apparmor apparmor-utils nftables \
         sops age
-      # mkosi is not packaged in Debian; install the upstream release script.
+      # mkosi is not packaged in Debian; install from the upstream git repo
+      # via pipx (mkosi is a Python package, not a single-file script).
       if ! command -v mkosi >/dev/null 2>&1; then
-        curl -fsSL -o /usr/local/bin/mkosi \
-          https://raw.githubusercontent.com/systemd/mkosi/main/mkosi.py \
-          && chmod +x /usr/local/bin/mkosi || true
+        apt-get install -y --no-install-recommends python3-pip python3-venv
+        python3 -m venv /opt/mkosi-venv
+        /opt/mkosi-venv/bin/pip install --quiet \
+          git+https://github.com/systemd/mkosi.git
+        ln -sf /opt/mkosi-venv/bin/mkosi /usr/local/bin/mkosi
       fi
   - mode: user
     script: |-

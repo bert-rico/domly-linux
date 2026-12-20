@@ -136,9 +136,14 @@ iceberg_metadata.json
 # -----------------------------------------------------------------------------
 # Build artifacts
 # -----------------------------------------------------------------------------
-# mkosi build artifacts
+# mkosi build artifacts (cache, build tree, and generated images).
+# Patterns are unanchored so they match whether mkosi is invoked from the repo
+# root or from inside the mkosi/ config directory.
+mkosi.cache/
+**/mkosi.cache/
 mkosi/.build/
 mkosi/build/
+**/mkosi/build/
 mkosi/chunks/
 mkosi/packages/
 mkosi/*.tar

@@ -5,8 +5,8 @@
 # the base Debian trixie repository and the trixie-backports repository at
 # standard APT priority (100), per PLAN Phase 0 and ADR-009.
 #
-# trixie-backports provides the 7.0+ kernel and hardware-enablement packages
-# (Hyprland 0.55.2+, Quickshell 0.3.0+) per AGENTS.md §3.1.
+# trixie-backports is available for hardware-enablement packages when needed,
+# but the minimal base image uses only the main trixie suite.
 #
 # See https://askubuntu.com/questions/1263427/howto-configure-apt-with-deb822
 # =============================================================================
@@ -30,8 +30,8 @@ Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
 # -----------------------------------------------------------------------------
-# Debian trixie-backports (7.0+ kernel, Hyprland 0.55.2+, Quickshell 0.3.0+)
-# Standard APT priority (100); explicit pins below raise the kernel packages.
+# Debian trixie-backports
+# Standard APT priority (100).
 # -----------------------------------------------------------------------------
 Types: deb
 URIs: http://deb.debian.org/debian

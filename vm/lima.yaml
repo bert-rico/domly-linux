@@ -28,11 +28,12 @@ cpus: 2
 memory: "4GiB"
 disk: "40GiB"
 
-# Mount the monorepo read-write. The repo lives on a separate volume
-# (/Volumes/...), so reference the absolute host path, not $HOME.
+# Mount the monorepo read-write so build artifacts (mkosi cache, output image)
+# land back in the workspace. The location is relative to the host user's home
+# directory, so the template stays portable across machines.
 mounts:
-  - location: "/Volumes/devops/Open-Source/AthenaOS"
-    mountPoint: "/workspace/athenaos"
+  - location: "~/projects/domly"
+    mountPoint: "/workspace/domly"
     writable: true
 
 # Provision the build toolchain on first boot. Idempotent: re-runs are cheap.

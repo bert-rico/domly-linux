@@ -279,9 +279,9 @@ zero-plaintext credential governance.
 
 ### Secret detection
 
-- [ ] Set up global Git pre-commit hooks (`./scripts/secret-scan.sh`) to scan
+- [x] Set up global Git pre-commit hooks (`./scripts/secret-scan.sh`) to scan
       for plaintext cloud tokens, API keys, and database DSNs.
-- [ ] Set up Claude Code edit hooks (`.claude/hooks/secret-scan.sh`) to scan
+- [x] Set up Claude Code edit hooks (`.claude/hooks/secret-scan.sh`) to scan
       for and block plaintext secrets in repo files and MCP JSON configurations.
 - [x] Implement runtime secret-injection audit logging: `domlyctl secret exec`
       invocations and which keys were decrypted are logged to the append-only

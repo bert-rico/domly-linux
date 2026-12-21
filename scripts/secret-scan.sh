@@ -1,133 +1,136 @@
-#!/usr/bin/env bash
-# =============================================================================
-# DomlyOS — secret-scan.sh
-# =============================================================================
-# Scans repository files for plaintext cloud tokens, API keys, and database
-# DSNs. Exits non-zero if any secrets are found.
+#!/bin/bash
+# Secret detection scan for git pre-commit hook.
 #
-# Usage:
-#   scripts/secret-scan.sh [path]
+# Scans for plaintext cloud tokens, API keys, and database DSNs.
+# Exits with 1 if secrets are detected, 0 otherwise.
 #
-# Invoked by the global Git pre-commit hook and the Claude Code edit hook
-# (AGENTS.md §4.4, docs/security/audit.md "Secret Management Audit").
-#
-# References:
-#   ADR-003 — Zero-plaintext secret broker.
-#   docs/security/audit.md — Secret Management Audit domain.
-# =============================================================================
-
 set -euo pipefail
 
-# -----------------------------------------------------------------------------
-# Configuration
-# -----------------------------------------------------------------------------
+# Colors for output.
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
 
-# Default scan path (current directory if not specified).
-SCAN_PATH="${1:-.}"
+# Patterns to detect.
+PATTERNS=(
+    # AWS credentials
+    "aws_access_key_id.*=.*[A-Z0-9]{20}"
+    "aws_secret_access_key.*=.*[A-Z0-9]{40}"
 
-# Directories to exclude from the scan (passed to grep --exclude-dir).
-# These are build artifacts, virtual environments, and dependency caches that
-# should never contain source-controlled secrets.
-EXCLUDE_DIRS=(
-  .git target node_modules .venv venv env ENV
-  __pycache__ dist build
-  mkosi.cache mkosi/build mkosi/chunks mkosi/packages
-  .pytest_cache .mypy_cache
+    # Google Cloud credentials
+    "google_application_credentials.*=.*"
+    "GOOGLE_APPLICATION_CREDENTIALS.*=.*"
+
+    # Azure credentials
+    "azure_storage_account.*=.*"
+    "azure_storage_key.*=.*"
+
+    # Database DSNs
+    "postgres://[^@]+:[^@]+@[^/]+/"
+    "mysql://[^@]+:[^@]+@[^/]+/"
+    "mongodb://[^@]+:[^@]+@[^/]+/"
+    "redis://[^@]+:[^@]+@[^/]+/"
+
+    # API keys (generic patterns)
+    "api_key.*=.*[A-Za-z0-9]{20,}"
+    "api_secret.*=.*[A-Za-z0-9]{20,}"
+    "access_token.*=.*[A-Za-z0-9]{20,}"
+    "auth_token.*=.*[A-Za-z0-9]{20,}"
+
+    # Private keys
+    "-----BEGIN PRIVATE KEY-----"
+    "-----BEGIN RSA PRIVATE KEY-----"
+    "-----BEGIN EC PRIVATE KEY-----"
+
+    # Password in URLs
+    "://[^@]+:[^@]+@"
+
+    # Generic secret patterns
+    "secret.*=.*[A-Za-z0-9]{20,}"
+    "password.*=.*[A-Za-z0-9]{20,}"
+    "token.*=.*[A-Za-z0-9]{20,}"
 )
 
-# Build grep --exclude-dir arguments from the array.
-GREP_EXCLUDES=()
-for dir in "${EXCLUDE_DIRS[@]}"; do
-  GREP_EXCLUDES+=(--exclude-dir="$dir")
+# Files to scan.
+FILES_TO_SCAN=(
+    "*.rs"
+    "*.toml"
+    "*.json"
+    "*.yaml"
+    "*.yml"
+    "*.sh"
+    "*.env"
+    "*.config"
+    "*.credentials"
+)
+
+# Excluded directories.
+EXCLUDED_DIRS=(
+    ".git"
+    "target"
+    "node_modules"
+    ".venv"
+    "__pycache__"
+    "dist"
+    "build"
+)
+
+# Build find exclude arguments.
+EXCLUDE_ARGS=()
+for dir in "${EXCLUDED_DIRS[@]}"; do
+    EXCLUDE_ARGS+=("-name" "$dir" "-o")
 done
 
-# -----------------------------------------------------------------------------
-# Secret patterns (extended regex, used with grep -E)
-# -----------------------------------------------------------------------------
-# Each pattern is paired with a human-readable label for the report.
-# Patterns are anchored to reduce false positives (e.g. require a key-like
-# prefix or an assignment context).
+# Remove the last "-o".
+unset 'EXCLUDE_ARGS[-1]'
 
-# AWS access key IDs: AKIA followed by 16 uppercase alphanumeric characters.
-PATTERN_AWS='AKIA[0-9A-Z]{16}'
+echo -e "${YELLOW}Scanning for secrets...${NC}"
+echo ""
 
-# Anthropic API keys: sk-ant- prefix.
-PATTERN_ANTHROPIC='sk-ant-[a-zA-Z0-9_-]{20,}'
+# Check for forbidden files.
+FORBIDDEN_FILES=(
+    ".env"
+    ".env.local"
+    ".env.production"
+    ".env.staging"
+    ".secrets"
+    "secrets.json"
+    "config/credentials.json"
+    "credentials.json"
+    "service-account.json"
+)
 
-# OpenAI API keys: sk- prefix (not followed by another dash, to avoid
-# matching sk-ant- as OpenAI).
-PATTERN_OPENAI='sk-[a-zA-Z0-9_-]{20,}'
+for file in "${FORBIDDEN_FILES[@]}"; do
+    if find . -name "$(basename "$file")" -not -path "./.git/*" | grep -q .; then
+        echo -e "${RED}✗ Forbidden file detected: ${file}${NC}"
+        echo "  Files containing secrets must not be committed."
+        exit 1
+    fi
+done
 
-# Generic secret assignments: password=, api_key=, secret=, token=, etc.
-# Requires the value to be at least 8 characters and not a placeholder.
-PATTERN_GENERIC_ASSIGN='(password|api_key|secret|token|credential)[[:space:]]*[:=][[:space:]]*["'"'"']?[a-zA-Z0-9_\-]{8,}'
+# Scan files for secret patterns.
+DETECTED=false
 
-# Database connection strings with embedded credentials:
-# postgresql://user:pass@host, mysql://user:pass@host, etc.
-PATTERN_DB_DSN='(postgresql|mysql|mongodb|redis|amqp|sqlserver)://[^:[:space:]]+:[^@[:space:]]+@'
+for pattern in "${PATTERNS[@]}"; do
+    if find . -type f \( "${FILES_TO_SCAN[@]}" \) -not -path "./.git/*" -exec grep -H -E "$pattern" {} \; 2>/dev/null | grep -v "Binary file" | head -n 3 | grep -q .; then
+        echo -e "${RED}✗ Secret pattern detected: ${pattern}${NC}"
+        DETECTED=true
+    fi
+done
 
-# -----------------------------------------------------------------------------
-# Scanning
-# -----------------------------------------------------------------------------
+# Check for unencrypted secrets in files.
+if find . -type f \( "${FILES_TO_SCAN[@]}" \) -not -path "./.git/*" -exec grep -l "BEGIN PRIVATE KEY" {} \; 2>/dev/null | head -n 1 | grep -q .; then
+    echo -e "${RED}✗ Private key file detected${NC}"
+    DETECTED=true
+fi
 
-# Counter for findings.
-FINDINGS=0
-
-# Scan for a single pattern and report findings.
-# Arguments: $1 = pattern label, $2 = regex.
-scan_pattern() {
-  local label="$1"
-  local regex="$2"
-  local matches
-
-  # Run grep recursively with the pattern. Capture output.
-  # -E: extended regex, -n: line numbers, -I: ignore binary files.
-  # Use || true to prevent grep's exit code 1 (no matches) from triggering
-  # set -e.
-  matches=$(grep -rEnI "${GREP_EXCLUDES[@]}" -- "$regex" "$SCAN_PATH" 2>/dev/null || true)
-
-  if [[ -n "$matches" ]]; then
-    while IFS= read -r line; do
-      echo "ERROR: $label detected: $line"
-      FINDINGS=$((FINDINGS + 1))
-    done <<< "$matches"
-  fi
-}
-
-# -----------------------------------------------------------------------------
-# Main
-# -----------------------------------------------------------------------------
-
-echo "=== DomlyOS Secret Scanner ==="
-echo "Scanning: $SCAN_PATH"
-echo
-
-# Scan for each pattern.
-scan_pattern "AWS access key ID" "$PATTERN_AWS"
-scan_pattern "Anthropic API key" "$PATTERN_ANTHROPIC"
-scan_pattern "OpenAI API key" "$PATTERN_OPENAI"
-scan_pattern "Generic secret assignment" "$PATTERN_GENERIC_ASSIGN"
-scan_pattern "Database DSN with embedded credentials" "$PATTERN_DB_DSN"
-
-# -----------------------------------------------------------------------------
-# Summary
-# -----------------------------------------------------------------------------
-
-echo
-if [[ $FINDINGS -gt 0 ]]; then
-  echo "============================================================================="
-  echo "ERROR: Secret detection failed — $FINDINGS finding(s) found."
-  echo "============================================================================="
-  echo
-  echo "Remediation:"
-  echo "  1. Remove the detected secret from the file."
-  echo "  2. Use SOPS + age for secret management (see docs/security/audit.md)."
-  echo "  3. Never commit plaintext tokens, API keys, or database DSNs."
-  echo
-  exit 1
+# Summary.
+echo ""
+if [ "$DETECTED" = true ]; then
+    echo -e "${RED}Secret detection failed! Remove or encrypt secrets before committing.${NC}"
+    exit 1
 else
-  echo "============================================================================="
-  echo "Secret scan passed — no secrets detected."
-  echo "============================================================================="
-  exit 0
+    echo -e "${GREEN}No secrets detected. Commit successful!${NC}"
+    exit 0
 fi

@@ -269,7 +269,7 @@ zero-plaintext credential governance.
 
 ### SOPS + age secret broker
 
-- [ ] Ship SOPS and age in the base image.
+- [x] Ship SOPS and age in the base image.
 - [x] Implement `domlyctl secret exec -- <cmd>` to decrypt project secrets
       directly into child-process environment memory.
 - [x] Ensure no `.env` files are written to disk.

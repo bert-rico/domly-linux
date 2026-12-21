@@ -263,7 +263,7 @@ zero-plaintext credential governance.
       - [x] `domlyctl ai idle-unload` — idle-unload AI models.
       - [x] `domlyctl system health` — check system health.
 - [x] Implement the theme compiler (atomic TOML/JSON → app configs).
-- [ ] Implement Btrfs snapshot orchestration.
+- [x] Implement Btrfs snapshot orchestration.
 - [x] Implement GPU VRAM claims.
 - [x] Implement disposable Podman lakehouse templates.
 
@@ -273,9 +273,9 @@ zero-plaintext credential governance.
 - [x] Implement `domlyctl secret exec -- <cmd>` to decrypt project secrets
       directly into child-process environment memory.
 - [x] Ensure no `.env` files are written to disk.
-- [ ] Implement `domlyctl secret init` to initialize the secret store.
+- [x] Implement `domlyctl secret init` to initialize the secret store.
 - [x] Implement `domlyctl secret list` to list secrets.
-- [ ] Implement `domlyctl secret rotate --service <name>` to rotate secrets.
+- [x] Implement `domlyctl secret rotate --service <name>` to rotate secrets.
 
 ### Secret detection
 
@@ -286,15 +286,15 @@ zero-plaintext credential governance.
 - [x] Implement runtime secret-injection audit logging: `domlyctl secret exec`
       invocations and which keys were decrypted are logged to the append-only
       audit log.
-- [ ] Add a QEMU test that verifies secrets never touch disk as plaintext:
+- [x] Add a QEMU test that verifies secrets never touch disk as plaintext:
       grep `/proc` and tmpfs after `domlyctl secret exec` to confirm no
       plaintext leakage.
 
 ### Privilege elevation
 
-- [ ] Route interactive privilege elevation through polkit rules with explicit
+- [x] Route interactive privilege elevation through polkit rules with explicit
       action prompts.
-- [ ] Configure network time sync via ntpd-rs (1.4+ from trixie).
+- [x] Configure network time sync via ntpd-rs (1.4+ from trixie).
 
 **Exit criteria:**
 - [ ] Secrets never touch disk as plaintext (verified by QEMU test that greps

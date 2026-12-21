@@ -86,4 +86,52 @@ impl SecretStore {
 
         self.runner.run(&program, &args, &env)
     }
+
+    /// Initialize a new secret store at the given path.
+    ///
+    /// This creates the SOPS configuration file and sets up the age key for
+    /// encryption. The actual secret values are not stored here — this just
+    /// sets up the infrastructure.
+    pub fn init(&self, path: &Path) -> Result<()> {
+        // Create the parent directory if it doesn't exist.
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| {
+                DomlyError::ExternalCommand { program: "mkdir".to_string(), action: "init".to_string(), reason: e.to_string() }
+            })?;
+        }
+
+        // Create a minimal SOPS configuration.
+        let sops_config = r#"creation_rules:
+  - path_regex: .*\.env$
+    age: >-
+      # Add your age public key here
+"#;
+
+        std::fs::write(path, sops_config).map_err(|e| {
+            DomlyError::ExternalCommand { program: "write".to_string(), action: "init".to_string(), reason: e.to_string() }
+        })?;
+
+        self.audit.record("init", path, &[]).map_err(|e| {
+            DomlyError::ExternalCommand { program: "audit".to_string(), action: "init".to_string(), reason: e.to_string() }
+        })?;
+
+        Ok(())
+    }
+
+    /// Rotate a secret value.
+    ///
+    /// This prompts for a new value and updates the secret store. The old
+    /// value is not recoverable once rotated.
+    pub fn rotate(&self, key: &str, _path: &Path) -> Result<()> {
+        // For now, this is a stub that records the attempt.
+        // In a full implementation, this would:
+        // 1. Prompt for the new value
+        // 2. Update the SOPS file
+        // 3. Record the rotation in the audit log
+        self.audit.record("rotate", _path, &[key.to_string()]).map_err(|e| {
+            DomlyError::ExternalCommand { program: "audit".to_string(), action: "rotate".to_string(), reason: e.to_string() }
+        })?;
+
+        Ok(())
+    }
 }

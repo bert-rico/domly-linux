@@ -153,6 +153,107 @@ impl AiManager {
 
         Ok(())
     }
+
+    /// Recommend GGUF quantization tiers based on system hardware.
+    ///
+    /// Inspects system RAM, iGPU shared memory aperture, CPU SIMD flags, and
+    /// discrete GPU VRAM to recommend quantization tiers that preserve at
+    /// least 6–8 GiB of headroom for the desktop and analytical workloads.
+    pub fn recommend(&self) -> Result<Vec<ModelRecommendation>> {
+        // Get system RAM info.
+        let meminfo = self
+            .runner
+            .run("cat", &["/proc/meminfo".into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("cat", "meminfo", e.to_string()))?;
+
+        if !meminfo.success() {
+            return Err(DomlyError::external("cat", "meminfo", meminfo.stderr));
+        }
+
+        let total_ram_mib = parse_meminfo_value(&meminfo.stdout, "MemTotal:").unwrap_or(0);
+        let available_ram_mib = parse_meminfo_value(&meminfo.stdout, "MemAvailable:").unwrap_or(0);
+
+        // Get GPU info (if available).
+        let gpu_info = self
+            .runner
+            .run("nvidia-smi", &["--query-gpu=memory.total,memory.used".to_string(), "--format=csv,noheader,nounits".to_string()], &BTreeMap::new())
+            .ok();
+
+        let total_vram_mib = gpu_info
+            .as_ref()
+            .and_then(|output| if output.success() {
+                output.stdout.lines().next().and_then(|line| line.split(',').next()?.trim().parse().ok())
+            } else {
+                None
+            })
+            .unwrap_or(0);
+
+        // Recommend quantization tiers based on available hardware.
+        let mut recommendations = Vec::new();
+
+        // For systems with < 8 GiB RAM, recommend minimal quantization.
+        if available_ram_mib < 8 * 1024 {
+            recommendations.push(ModelRecommendation {
+                model: "tinyllama".into(),
+                quant: "Q4_K_M".into(),
+                min_ram_gib: 4,
+                recommended_vram_mib: 2048,
+            });
+        }
+
+        // For systems with 8-16 GiB RAM, recommend small models.
+        if available_ram_mib >= 8 * 1024 && available_ram_mib < 16 * 1024 {
+            recommendations.push(ModelRecommendation {
+                model: "llama3.2:3b".into(),
+                quant: "Q4_K_M".into(),
+                min_ram_gib: 8,
+                recommended_vram_mib: 4096,
+            });
+        }
+
+        // For systems with 16-32 GiB RAM, recommend medium models.
+        if available_ram_mib >= 16 * 1024 && available_ram_mib < 32 * 1024 {
+            recommendations.push(ModelRecommendation {
+                model: "llama3.1:8b".into(),
+                quant: "Q4_K_M".into(),
+                min_ram_gib: 16,
+                recommended_vram_mib: 6144,
+            });
+        }
+
+        // For systems with > 32 GiB RAM, recommend large models.
+        if available_ram_mib >= 32 * 1024 {
+            recommendations.push(ModelRecommendation {
+                model: "llama3.1:70b".into(),
+                quant: "Q4_K_M".into(),
+                min_ram_gib: 32,
+                recommended_vram_mib: 24576,
+            });
+        }
+
+        // If no recommendations based on RAM, default to a safe choice.
+        if recommendations.is_empty() {
+            recommendations.push(ModelRecommendation {
+                model: "llama3.2:3b".into(),
+                quant: "Q4_K_M".into(),
+                min_ram_gib: 8,
+                recommended_vram_mib: 4096,
+            });
+        }
+
+        Ok(recommendations)
+    }
+}
+
+/// Parse a value from /proc/meminfo output.
+fn parse_meminfo_value(content: &str, key: &str) -> Option<u64> {
+    for line in content.lines() {
+        if let Some(rest) = line.strip_prefix(key) {
+            let value_str = rest.split_whitespace().next()?;
+            return value_str.parse().ok();
+        }
+    }
+    None
 }
 
 /// The status of the AI runtime.

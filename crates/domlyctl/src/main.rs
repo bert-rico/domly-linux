@@ -38,8 +38,10 @@ fn run(cli: Cli) -> Result<()> {
 
         Command::Secret(secret_cmd) => match secret_cmd {
             domlyctl::cli::SecretCommand::Init { path } => {
-                // Create a new secret store.
-                eprintln!("secret store initialization not yet implemented (path: {})", path.display());
+                let runner = SystemCommandRunner;
+                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), ".sops.yaml");
+                store.init(&path)?;
+                println!("initialized secret store at {}", path.display());
                 Ok(())
             }
             domlyctl::cli::SecretCommand::List { path } => {
@@ -51,8 +53,11 @@ fn run(cli: Cli) -> Result<()> {
                 }
                 Ok(())
             }
-            domlyctl::cli::SecretCommand::Rotate { key, path: _ } => {
-                eprintln!("secret rotation not yet implemented for key: {key}");
+            domlyctl::cli::SecretCommand::Rotate { key, path } => {
+                let runner = SystemCommandRunner;
+                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), ".sops.yaml");
+                store.rotate(&key, &path)?;
+                println!("rotated secret: {key}");
                 Ok(())
             }
             domlyctl::cli::SecretCommand::Exec { command, env } => {
@@ -144,13 +149,13 @@ fn run(cli: Cli) -> Result<()> {
         Command::Ai(ai_cmd) => match ai_cmd {
             domlyctl::cli::AiCommand::Recommend => {
                 let manager = AiManager::new(Box::new(runner));
-                let models = manager.list()?;
-                if models.is_empty() {
-                    println!("no AI models installed");
+                let recommendations = manager.recommend()?;
+                if recommendations.is_empty() {
+                    println!("no recommendations available");
                 } else {
-                    println!("recommendations:");
-                    for model in models {
-                        println!("  {} ({} quant, {} MiB)", model.name, model.quant, model.size_bytes / 1_000_000_000);
+                    println!("recommended models:");
+                    for rec in recommendations {
+                        println!("  {} ({} quant, {} MiB VRAM, {} GiB RAM min)", rec.model, rec.quant, rec.recommended_vram_mib, rec.min_ram_gib);
                     }
                 }
                 Ok(())

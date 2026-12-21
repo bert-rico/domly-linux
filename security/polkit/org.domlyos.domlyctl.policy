@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/software/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+
+  <vendor>DomlyOS</vendor>
+  <vendor_url>https://domlyos.org</vendor_url>
+  <icon_name>domlyos</icon_name>
+
+  <action id="org.domlyos.domlyctl.gpu.claim">
+    <description>Claim GPU for AI training</description>
+    <message>Authentication is required to claim GPU devices for AI training</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.imply">org.domlyos.ai.start</annotate>
+  </action>
+
+  <action id="org.domlyos.domlyctl.gpu.release">
+    <description>Release GPU for general use</description>
+    <message>Authentication is required to release GPU devices</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.gpu.status">
+    <description>Check GPU status</description>
+    <message>Authentication is required to check GPU status</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.pod.up">
+    <description>Launch lakehouse pods</description>
+    <message>Authentication is required to launch lakehouse pods</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.pod.down">
+    <description>Stop lakehouse pods</description>
+    <message>Authentication is required to stop lakehouse pods</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.pod.list">
+    <description>List running pods</description>
+    <message>Authentication is required to list running pods</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.theme.apply">
+    <description>Apply declarative theme</description>
+    <message>Authentication is required to apply a declarative theme</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.ai.install">
+    <description>Install AI model</description>
+    <message>Authentication is required to install AI models</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.ai.remove">
+    <description>Remove AI model</description>
+    <message>Authentication is required to remove AI models</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.ai.start">
+    <description>Start AI runtime</description>
+    <message>Authentication is required to start AI services</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.ai.stop">
+    <description>Stop AI runtime</description>
+    <message>Authentication is required to stop AI services</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.ai.status">
+    <description>Check AI runtime status</description>
+    <message>Authentication is required to check AI runtime status</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.secret.decrypt">
+    <description>Decrypt secret one-shot</description>
+    <message>Authentication is required to decrypt secrets</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.secret.rotate">
+    <description>Rotate secret one-shot</description>
+    <message>Authentication is required to rotate secrets</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.system.enable">
+    <description>Enable a system service</description>
+    <message>Authentication is required to enable a system service</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.system.disable">
+    <description>Disable a system service</description>
+    <message>Authentication is required to disable a system service</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.snapshot.create">
+    <description>Create system snapshot</description>
+    <message>Authentication is required to create a system snapshot</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.domlyctl.snapshot.restore">
+    <description>Restore system snapshot</description>
+    <message>Authentication is required to restore a system snapshot</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+</policyconfig>

@@ -9,9 +9,11 @@ pub mod pod;
 pub mod ai;
 pub mod system;
 pub mod data;
+pub mod snapshot;
 
 pub use gpu::GpuManager;
 pub use pod::PodManager;
 pub use ai::AiManager;
 pub use system::SystemHealth;
 pub use data::DataWorkspace;
+pub use snapshot::SnapshotManager;

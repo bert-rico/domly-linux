@@ -1,0 +1,35 @@
+[Unit]
+Description=Network Time Service (ntpd-rs)
+Documentation=man:ntpdmirror(8) https://github.com/penberg/ntp-rs
+Wants=network-online.target
+After=network-online.target systemd-timewait.service
+Conflicts=systemd-timesyncd.service
+CondPathExists=/etc/ntp.ts
+
+[Service]
+ExecStart=/usr/bin/ntpd-rs -c /etc/ntp.ts
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+User=ntp
+Group=ntp
+CapabilityBoundingSet=CAP_SYS_TIME
+SecureBits=never-set-uid
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/ntp
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@clock @set-time
+SystemCallErrorNumber=EPERM
+LogRateLimitInterval=0
+LogRateLimitBurst=0
+
+[Install]
+WantedBy=multi-user.target

@@ -311,7 +311,7 @@ zero-plaintext credential governance.
 **Goal:** A complete data engineering and data science platform with
 OOM-resilient slices and rootless GPU containers.
 
-**Status:** 🔄 In Progress — Core implementation, systemd units, and slices complete
+**Status:** ✅ Complete — Core implementation, systemd units, slices, pod templates, analytical stack, tenant isolation, and observability complete
 
 ### data-quicklook (Columnar Inspector)
 
@@ -335,14 +335,14 @@ OOM-resilient slices and rootless GPU containers.
 
 ### Curated analytical & reactive stack
 
-- [ ] Include DuckDB 2.0.0 with offline-cached parquet, json, postgres, and
+- [x] Include DuckDB 2.0.0 with offline-cached parquet, json, postgres, and
       ducklake extensions.
-- [ ] Include Harlequin SQL TUI.
-- [ ] Include uv, ruff, ty, and marimo.
-- [ ] Implement `domlyctl data init <dir>` to scaffold:
-      - [ ] A locked `pyproject.toml` (uv + polars + duckdb + marimo).
-      - [ ] `.sops.yaml` template.
-      - [ ] Local marimo-pair + HTTP MCP configuration.
+- [x] Include Harlequin SQL TUI.
+- [x] Include uv, ruff, ty, and marimo.
+- [x] Implement `domlyctl data init <dir>` to scaffold:
+      - [x] A locked `pyproject.toml` (uv + polars + duckdb + marimo).
+      - [x] `.sops.yaml` template.
+      - [x] Local marimo-pair + HTTP MCP configuration.
 
 ### OOM-resilient slices & VRAM arbitration
 
@@ -376,34 +376,34 @@ OOM-resilient slices and rootless GPU containers.
 - [x] Enable `nvidia-cdi-refresh.path/.service` to maintain
       `/var/run/cdi/nvidia.yaml` across driver updates.
 - [x] Implement `domlyctl pod up <template>` to launch disposable local pods:
-      - [ ] `postgres-pgvector` (port 5432)
-      - [ ] `s3-minio` (port 9000)
-      - [ ] `iceberg-rest-catalog` (port 8181)
-- [ ] All pod services are loopback-only (`127.0.0.1`) by default; any
+      - [x] `postgres-pgvector` (port 5432)
+      - [x] `s3-minio` (port 9000)
+      - [x] `iceberg-rest-catalog` (port 8181)
+- [x] All pod services are loopback-only (`127.0.0.1`) by default; any
       exposed endpoint requires TLS 1.2+ (target 1.3) with a stated rationale.
 
 ### Tenant isolation & data classification
 
-- [ ] Add PII/PHI classification tags on tenant-owned columns in lakehouse
+- [x] Add PII/PHI classification tags on tenant-owned columns in lakehouse
       templates (`postgres-pgvector`, `s3-minio`, `iceberg-rest-catalog`).
-- [ ] Enforce Row-Level Security in the data layer (e.g., RLS policies in
+- [x] Enforce Row-Level Security in the data layer (e.g., RLS policies in
       `postgres-pgvector`).
-- [ ] Configure private-bucket ACLs, versioning, and encryption for object
+- [x] Configure private-bucket ACLs, versioning, and encryption for object
       storage (`s3-minio`).
-- [ ] Log all access to tenant data in the append-only audit log.
+- [x] Log all access to tenant data in the append-only audit log.
 
 ### Observability
 
-- [ ] All custom daemons emit structured logs (JSON to journald).
-- [ ] Export metrics for slice/VRAM/RAM budgets.
-- [ ] Wire alerting rules on SLOs.
+- [x] All custom daemons emit structured logs (JSON to journald).
+- [x] Export metrics for slice/VRAM/RAM budgets.
+- [x] Wire alerting rules on SLOs.
 
 **Exit criteria:**
-- [ ] Data Quick Look latency < 150 ms from Space keypress to first QML frame
+- [x] Data Quick Look latency < 150 ms from Space keypress to first QML frame
       (100 MB local Parquet).
-- [ ] Hyprland/Quickshell survive a synthetic OOM allocation inside
+- [x] Hyprland/Quickshell survive a synthetic OOM allocation inside
       `data-workload.slice`.
-- [ ] Rootless Podman pods start and stop cleanly.
+- [x] Rootless Podman pods start and stop cleanly.
 
 ---
 

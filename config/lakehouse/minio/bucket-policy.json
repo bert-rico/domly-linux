@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "deny",
+      "Principal": "*",
+      "Action": ["s3:*"],
+      "Resource": ["arn:aws:s3:::*"],
+      "Condition": {
+        "StringNotEquals": {
+          "s3:TenantId": "${aws:username}"
+        }
+      }
+    },
+    {
+      "Effect": "allow",
+      "Principal": "*",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": ["arn:aws:s3:::${bucket_name}/*"],
+      "Condition": {
+        "StringEquals": {
+          "s3:TenantId": "${aws:username}"
+        }
+      }
+    }
+  ],
+  "Versioning": {
+    "Enabled": true
+  },
+  "Encryption": {
+    "Rule": "AES256"
+  }
+}

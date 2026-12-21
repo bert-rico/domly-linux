@@ -1,0 +1,165 @@
+//! Local AI runtime orchestration.
+//!
+//! `domlyctl ai recommend` / `install` / `list` / `remove` / `start` / `stop`
+//! / `idle-unload` manage the ai-supervisor and llama-server through the
+//! [`CommandRunner`]. The supervisor itself binds loopback only; domlyctl
+//! never exposes the inference runtime to the network.
+
+use std::collections::BTreeMap;
+
+use crate::error::{DomlyError, Result};
+use crate::runner::CommandRunner;
+
+/// Manages the local AI runtime (ai-supervisor + llama-server).
+pub struct AiManager {
+    runner: Box<dyn CommandRunner>,
+}
+
+/// A model installed on the system.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct InstalledModel {
+    /// The model name.
+    pub name: String,
+    /// The quantization tier (e.g. Q4_K_M).
+    pub quant: String,
+    /// The size in bytes.
+    pub size_bytes: u64,
+    /// The path to the GGUF file.
+    pub path: String,
+}
+
+/// A hardware recommendation for a quantization tier.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ModelRecommendation {
+    /// The model name.
+    pub model: String,
+    /// The quantization tier.
+    pub quant: String,
+    /// The minimum RAM required (in GiB).
+    pub min_ram_gib: u32,
+    /// The recommended GPU VRAM (in MiB).
+    pub recommended_vram_mib: u32,
+}
+
+impl AiManager {
+    /// Construct a manager that drives the AI runtime through `runner`.
+    pub fn new(runner: Box<dyn CommandRunner>) -> Self {
+        AiManager { runner }
+    }
+
+    /// Start the ai-supervisor.
+    pub fn start(&self) -> Result<()> {
+        let output = self
+            .runner
+            .run("systemctl", &["--user".into(), "start".into(), "domly-ai-supervisor.service".into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("systemctl", "start ai-supervisor", e.to_string()))?;
+
+        if !output.success() {
+            return Err(DomlyError::external("systemctl", "start ai-supervisor", output.stderr));
+        }
+
+        Ok(())
+    }
+
+    /// Stop the ai-supervisor.
+    pub fn stop(&self) -> Result<()> {
+        let output = self
+            .runner
+            .run("systemctl", &["--user".into(), "stop".into(), "domly-ai-supervisor.service".into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("systemctl", "stop ai-supervisor", e.to_string()))?;
+
+        if !output.success() {
+            return Err(DomlyError::external("systemctl", "stop ai-supervisor", output.stderr));
+        }
+
+        Ok(())
+    }
+
+    /// List installed models.
+    pub fn list(&self) -> Result<Vec<InstalledModel>> {
+        let output = self
+            .runner
+            .run("find", &["/var/lib/domly-ai/models".into(), "-name".into(), "*.gguf".into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("find", "list models", e.to_string()))?;
+
+        if !output.success() {
+            return Err(DomlyError::external("find", "list models", output.stderr));
+        }
+
+        let mut models = Vec::new();
+        for line in output.stdout.lines() {
+            let path = line.trim();
+            if path.is_empty() {
+                continue;
+            }
+            let name = path.rsplit('/').next().unwrap_or(path).to_string();
+            models.push(InstalledModel { name, quant: "unknown".into(), size_bytes: 0, path: path.to_string() });
+        }
+
+        Ok(models)
+    }
+
+    /// Install a model.
+    pub fn install(&self, model: &str) -> Result<InstalledModel> {
+        let output = self
+            .runner
+            .run("domly-ai-install", &["--model".into(), model.into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("domly-ai-install", "install", e.to_string()))?;
+
+        if !output.success() {
+            return Err(DomlyError::external("domly-ai-install", "install", output.stderr));
+        }
+
+        Ok(InstalledModel { name: model.into(), quant: "unknown".into(), size_bytes: 0, path: "/var/lib/domly-ai/models".into() })
+    }
+
+    /// Remove a model.
+    pub fn remove(&self, model: &str) -> Result<()> {
+        let output = self
+            .runner
+            .run("domly-ai-install", &["--remove".into(), model.into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("domly-ai-install", "remove", e.to_string()))?;
+
+        if !output.success() {
+            return Err(DomlyError::external("domly-ai-install", "remove", output.stderr));
+        }
+
+        Ok(())
+    }
+
+    /// Report the status of the AI runtime.
+    pub fn status(&self) -> Result<AiRuntimeStatus> {
+        let active = self
+            .runner
+            .run("systemctl", &["--user".into(), "is-active".into(), "domly-ai-supervisor.service".into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("systemctl", "is-active", e.to_string()))?;
+
+        Ok(AiRuntimeStatus {
+            supervisor_active: active.stdout.trim() == "active",
+            models_loaded: 0,
+        })
+    }
+
+    /// Idle-unload AI models (release GPU VRAM).
+    pub fn idle_unload(&self) -> Result<()> {
+        let output = self
+            .runner
+            .run("domly-ai-install", &["--idle-unload".into()], &BTreeMap::new())
+            .map_err(|e| DomlyError::external("domly-ai-install", "idle-unload", e.to_string()))?;
+
+        if !output.success() {
+            return Err(DomlyError::external("domly-ai-install", "idle-unload", output.stderr));
+        }
+
+        Ok(())
+    }
+}
+
+/// The status of the AI runtime.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AiRuntimeStatus {
+    /// Whether the supervisor is active.
+    pub supervisor_active: bool,
+    /// The number of models loaded.
+    pub models_loaded: u32,
+}

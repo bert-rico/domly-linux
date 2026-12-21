@@ -45,6 +45,9 @@ dbg_macro = "deny"
 # -----------------------------------------------------------------------------
 # Members inherit these via `{ dependency.workspace = true }`. Versions are
 # pinned here so the image build is reproducible (see AGENTS.md §2.2 and the
-# DEB822 pinning rules). Dependencies are added as members actually use them
-# (Phase 3+); an empty table here is correct for the Phase 0 scaffold.
+# DEB822 pinning rules).
 [workspace.dependencies]
+clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"

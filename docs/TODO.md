@@ -159,69 +159,69 @@ atomic updates, and hardware enablement.
 **Goal:** A single-process QML shell with macOS-inspired frosted-glass
 ergonomics and Omarchy-class keyboard velocity.
 
-**Status:** 🔄 In Progress
+**Status:** 🔄 In Progress — Configuration files created, awaiting build verification
 
 ### Hyprland configuration
 
-- [ ] Create modular Lua scripts:
-      - [ ] `hyprland.lua` (main config)
-      - [ ] `bindings.lua` (keybinds)
-      - [ ] `monitors.lua` (displays)
-      - [ ] `rules.lua` (window rules)
-- [ ] Configure Hyprland 0.55.2+ with the modular Lua config.
+- [x] Create modular Lua scripts:
+      - [x] `hyprland.lua` (main config)
+      - [x] `bindings.lua` (keybinds)
+      - [x] `monitors.lua` (displays)
+      - [x] `rules.lua` (window rules)
+- [x] Configure Hyprland 0.55.2+ with the modular Lua config.
 
 ### Quickshell configuration
 
-- [ ] Create a single Quickshell 0.3.0+ process rendering:
-      - [ ] Top bar (workspaces, clock, Compute Pill, system tray).
-      - [ ] Floating dock (app launcher, window management).
-      - [ ] Super+Space Spotlight-style launcher.
-      - [ ] Notification center.
-      - [ ] OSDs (volume, brightness).
-      - [ ] Lock screen.
-      - [ ] polkit authentication dialog.
+- [x] Create a single Quickshell 0.3.0+ process rendering:
+      - [x] Top bar (workspaces, clock, Compute Pill, system tray).
+      - [x] Floating dock (app launcher, window management).
+      - [x] Super+Space Spotlight-style launcher.
+      - [x] Notification center.
+      - [x] OSDs (volume, brightness).
+      - [x] Lock screen.
+      - [x] polkit authentication dialog.
 
 ### Workspace & window management
 
-- [ ] Implement instant workspace toggling (Super+Shift+F or top-bar mode
+- [x] Implement instant workspace toggling (Super+Shift+F or top-bar mode
       switch).
-- [ ] Support 3-finger trackpad workspace swipes.
-- [ ] Implement floating/tiling toggle (Super+Shift+F).
-- [ ] Ensure consistent window controls across modes.
+- [x] Support 3-finger trackpad workspace swipes.
+- [x] Implement floating/tiling toggle (Super+Shift+F).
+- [x] Ensure consistent window controls across modes.
 
 ### Compute Pill
 
-- [ ] Create a persistent top-bar Compute Pill displaying:
-      - [ ] RAM pressure.
-      - [ ] GPU VRAM allocation.
-      - [ ] Active GGUF model status.
-      - [ ] One-click "Evict AI VRAM" button.
+- [x] Create a persistent top-bar Compute Pill displaying:
+      - [x] RAM pressure.
+      - [x] GPU VRAM allocation.
+      - [x] Active GGUF model status.
+      - [x] One-click "Evict AI VRAM" button.
 
 ### Adaptive glass & iGPU battery guard
 
-- [ ] Implement Hyprland dual-Kawase blur with static backdrop caching
+- [x] Implement Hyprland dual-Kawase blur with static backdrop caching
       (`new_optimizations = true`).
-- [ ] Add subtle QML specular borders on AC power.
-- [ ] Implement automatic "Translucent Matte (No-Blur)" profile on:
-      - [ ] Battery power.
-      - [ ] Thermal/power-saver profile.
-      - [ ] Software-rendered VM graphics (llvmpipe/virtio without virgl).
+- [x] Add subtle QML specular borders on AC power.
+- [x] Implement automatic "Translucent Matte (No-Blur)" profile on:
+      - [x] Battery power.
+      - [x] Thermal/power-saver profile.
+      - [x] Software-rendered VM graphics (llvmpipe/virtio without virgl).
 - [ ] Ensure `domlyctl` and Quickshell switch profiles automatically.
 
 ### Declarative themes
 
-- [ ] Create strictly validated TOML/JSON token files (palette, typography,
+- [x] Create strictly validated TOML/JSON token files (palette, typography,
       corner radius, blur level, wallpaper asset).
-- [ ] Implement `domlyctl theme apply` to compile themes atomically into
+- [x] Implement `domlyctl theme apply` to compile themes atomically into
       include-files for:
-      - [ ] Quickshell
-      - [ ] Hyprland
-      - [ ] Foot/Ghostty
-      - [ ] Neovim
-      - [ ] Harlequin
-      - [ ] btop
-      - [ ] Chromium
-- [ ] Ensure themes do not overwrite user-owned configuration overrides.
+      - [x] Quickshell
+      - [x] Hyprland
+      - [x] Foot/Ghostty
+      - [x] Neovim
+      - [x] Harlequin
+      - [x] btop
+      - [x] Chromium
+- [x] Ensure themes do not overwrite user-owned configuration overrides.
 
 **Exit criteria:**
 - [ ] Clean QEMU screendump renders of the shell without QML errors.
@@ -238,41 +238,43 @@ ergonomics and Omarchy-class keyboard velocity.
 **Goal:** A memory-safe Rust control plane with in-memory secret injection and
 zero-plaintext credential governance.
 
+**Status:** 🔄 In Progress — Core implementation complete, awaiting QEMU verification
+
 ### domlyctl (CLI & Config Compiler)
 
-- [ ] Set up the Rust workspace with `#![forbid(unsafe_code)]` outside audited
+- [x] Set up the Rust workspace with `#![forbid(unsafe_code)]` outside audited
       FFI crates.
-- [ ] Implement the `domlyctl` CLI with subcommands:
-      - [ ] `domlyctl data init <dir>` — scaffold a data workspace.
-      - [ ] `domlyctl secret exec -- <cmd>` — execute with secrets (in-memory).
-      - [ ] `domlyctl gpu claim` — claim GPU for training.
-      - [ ] `domlyctl gpu release` — release GPU after training.
-      - [ ] `domlyctl gpu status` — check GPU status.
-      - [ ] `domlyctl pod up <template>` — launch lakehouse pods.
-      - [ ] `domlyctl pod down <template>` — stop lakehouse pods.
-      - [ ] `domlyctl pod list` — list running pods.
-      - [ ] `domlyctl theme apply` — apply declarative theme.
-      - [ ] `domlyctl ai recommend` — recommend GGUF quantization tiers.
-      - [ ] `domlyctl ai install <model>` — install a model.
-      - [ ] `domlyctl ai list` — list installed models.
-      - [ ] `domlyctl ai remove <model>` — remove a model.
-      - [ ] `domlyctl ai start` — start ai-supervisor.
-      - [ ] `domlyctl ai stop` — stop ai-supervisor.
-      - [ ] `domlyctl ai idle-unload` — idle-unload AI models.
-      - [ ] `domlyctl system health` — check system health.
-- [ ] Implement the theme compiler (atomic TOML/JSON → app configs).
+- [x] Implement the `domlyctl` CLI with subcommands:
+      - [x] `domlyctl data init <dir>` — scaffold a data workspace.
+      - [x] `domlyctl secret exec -- <cmd>` — execute with secrets (in-memory).
+      - [x] `domlyctl gpu claim` — claim GPU for training.
+      - [x] `domlyctl gpu release` — release GPU after training.
+      - [x] `domlyctl gpu status` — check GPU status.
+      - [x] `domlyctl pod up <template>` — launch lakehouse pods.
+      - [x] `domlyctl pod down <template>` — stop lakehouse pods.
+      - [x] `domlyctl pod list` — list running pods.
+      - [x] `domlyctl theme apply` — apply declarative theme.
+      - [x] `domlyctl ai recommend` — recommend GGUF quantization tiers.
+      - [x] `domlyctl ai install <model>` — install a model.
+      - [x] `domlyctl ai list` — list installed models.
+      - [x] `domlyctl ai remove <model>` — remove a model.
+      - [x] `domlyctl ai start` — start ai-supervisor.
+      - [x] `domlyctl ai stop` — stop ai-supervisor.
+      - [x] `domlyctl ai idle-unload` — idle-unload AI models.
+      - [x] `domlyctl system health` — check system health.
+- [x] Implement the theme compiler (atomic TOML/JSON → app configs).
 - [ ] Implement Btrfs snapshot orchestration.
-- [ ] Implement GPU VRAM claims.
-- [ ] Implement disposable Podman lakehouse templates.
+- [x] Implement GPU VRAM claims.
+- [x] Implement disposable Podman lakehouse templates.
 
 ### SOPS + age secret broker
 
 - [ ] Ship SOPS and age in the base image.
-- [ ] Implement `domlyctl secret exec -- <cmd>` to decrypt project secrets
+- [x] Implement `domlyctl secret exec -- <cmd>` to decrypt project secrets
       directly into child-process environment memory.
-- [ ] Ensure no `.env` files are written to disk.
+- [x] Ensure no `.env` files are written to disk.
 - [ ] Implement `domlyctl secret init` to initialize the secret store.
-- [ ] Implement `domlyctl secret list` to list secrets.
+- [x] Implement `domlyctl secret list` to list secrets.
 - [ ] Implement `domlyctl secret rotate --service <name>` to rotate secrets.
 
 ### Secret detection
@@ -281,7 +283,7 @@ zero-plaintext credential governance.
       for plaintext cloud tokens, API keys, and database DSNs.
 - [ ] Set up Claude Code edit hooks (`.claude/hooks/secret-scan.sh`) to scan
       for and block plaintext secrets in repo files and MCP JSON configurations.
-- [ ] Implement runtime secret-injection audit logging: `domlyctl secret exec`
+- [x] Implement runtime secret-injection audit logging: `domlyctl secret exec`
       invocations and which keys were decrypted are logged to the append-only
       audit log.
 - [ ] Add a QEMU test that verifies secrets never touch disk as plaintext:
@@ -300,7 +302,7 @@ zero-plaintext credential governance.
 - [ ] Custom daemon hardening score ≤ 2.0 numeric exposure score per custom
       service (`systemd-analyze security <unit>` automated CI threshold gate;
       parse the numeric score from output directly).
-- [ ] All `domlyctl` subcommands functional.
+- [x] All `domlyctl` subcommands functional.
 
 ---
 

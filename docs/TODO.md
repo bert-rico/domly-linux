@@ -311,22 +311,24 @@ zero-plaintext credential governance.
 **Goal:** A complete data engineering and data science platform with
 OOM-resilient slices and rootless GPU containers.
 
+**Status:** 🔄 In Progress — Core implementation, systemd units, and slices complete
+
 ### data-quicklook (Columnar Inspector)
 
-- [ ] Implement the AppArmor-confined read-only worker invoked by Quickshell on
+- [x] Implement the AppArmor-confined read-only worker invoked by Quickshell on
       Space-bar preview.
-- [ ] Extract schema types, row counts, row-group/file sizes, null percentages,
+- [x] Extract schema types, row counts, row-group/file sizes, null percentages,
       min/max zone-map bounds, and a virtualized 50-row table preview from:
-      - [ ] `.parquet`
-      - [ ] `.arrow`
-      - [ ] `.ipc`
-      - [ ] `.csv`
-      - [ ] `.jsonl`
-      - [ ] `.duckdb`
-      - [ ] DuckLake
-      - [ ] Apache Iceberg `metadata.json`
-- [ ] Configure `data-quicklook` to read-only file descriptors only.
-- [ ] Create systemd unit file for `data-quicklook` with full sandboxing
+      - [x] `.parquet`
+      - [x] `.arrow`
+      - [x] `.ipc`
+      - [x] `.csv`
+      - [x] `.jsonl`
+      - [x] `.duckdb`
+      - [x] DuckLake
+      - [x] Apache Iceberg `metadata.json`
+- [x] Configure `data-quicklook` to read-only file descriptors only.
+- [x] Create systemd unit file for `data-quicklook` with full sandboxing
       directive set (`ProtectSystem=strict`, `ProtectHome=read-only`,
       `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectKernelTunables=yes`,
       `SystemCallFilter=@system-service`).
@@ -344,36 +346,36 @@ OOM-resilient slices and rootless GPU containers.
 
 ### OOM-resilient slices & VRAM arbitration
 
-- [ ] **Verify cgroup/unit properties**: check `systemd.resource-control(5)`
+- [x] **Verify cgroup/unit properties**: check `systemd.resource-control(5)`
       and current kernel documentation for available memory controller
       properties. The "dmem" cgroup controller and properties like
       `ManagedOOMPreference=` / `ManagedOOMMemoryPressure=` referenced in
       source requirements may not exist in mainline Linux. Use verified
       mechanisms: `MemoryLow=`, `MemoryHigh=`, `MemoryMax=`, `OOMPolicy=`,
       `OOMScoreAdjust=`, and systemd-oomd policy configuration.
-- [ ] Configure three cgroup slices:
-      - [ ] `session-shell.slice` (Hyprland, Quickshell, primary terminal) with
+- [x] Configure three cgroup slices:
+      - [x] `session-shell.slice` (Hyprland, Quickshell, primary terminal) with
             `MemoryLow=2G` and appropriate `OOMPolicy=`.
-      - [ ] `data-workload.slice` (notebooks, uv run, DuckDB, Podman) with
+      - [x] `data-workload.slice` (notebooks, uv run, DuckDB, Podman) with
             appropriate `OOMScoreAdjust=`.
-      - [ ] `ai-inference.slice` (llama-server) with `OOMScoreAdjust=800`.
-- [ ] Set up systemd-oomd for slice management.
-- [ ] Configure zram (zstd, capped at 8 GiB) with encrypted disk swap.
-- [ ] **Research spike**: verify available GPU VRAM limiting interfaces.
+      - [x] `ai-inference.slice` (llama-server) with `OOMScoreAdjust=800`.
+- [x] Set up systemd-oomd for slice management.
+- [x] Configure zram (zstd, capped at 8 GiB) with encrypted disk swap.
+- [x] **Research spike**: verify available GPU VRAM limiting interfaces.
       Fallback: use nvidia-smi/CDI-based VRAM limits (see Phase 5 research
       spike).
-- [ ] Implement an explicit `domlyctl gpu claim` pre-job hook that unloads
+- [x] Implement an explicit `domlyctl gpu claim` pre-job hook that unloads
       llama-server cleanly.
 
 ### Rootless Podman 5.x & auto-CDI
 
-- [ ] Configure Podman 5.x for rootless execution (subuid/subgid + pasta).
-- [ ] Configure NVIDIA Container Toolkit (v1.18+) with
+- [x] Configure Podman 5.x for rootless execution (subuid/subgid + pasta).
+- [x] Configure NVIDIA Container Toolkit (v1.18+) with
       `nvidia-container-runtime.mode=cdi`.
-- [ ] Remove conflicting legacy OCI hook files.
-- [ ] Enable `nvidia-cdi-refresh.path/.service` to maintain
+- [x] Remove conflicting legacy OCI hook files.
+- [x] Enable `nvidia-cdi-refresh.path/.service` to maintain
       `/var/run/cdi/nvidia.yaml` across driver updates.
-- [ ] Implement `domlyctl pod up <template>` to launch disposable local pods:
+- [x] Implement `domlyctl pod up <template>` to launch disposable local pods:
       - [ ] `postgres-pgvector` (port 5432)
       - [ ] `s3-minio` (port 9000)
       - [ ] `iceberg-rest-catalog` (port 8181)

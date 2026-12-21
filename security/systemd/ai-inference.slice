@@ -1,0 +1,17 @@
+[Unit]
+Description=AI Inference slice (llama-server, GPU workers)
+Documentation=man:systemd.slice(5)
+Before=slices.target
+
+[Slice]
+# AI inference resources
+CPUAccounting=yes
+CPUQuota=800%
+MemoryAccounting=yes
+MemoryMax=32G
+MemoryHigh=24G
+TasksAccounting=yes
+TasksMax=8192
+
+[Install]
+WantedBy=multi-user.target

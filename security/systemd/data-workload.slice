@@ -1,0 +1,17 @@
+[Unit]
+Description=Data Workload slice (notebooks, DuckDB, Podman)
+Documentation=man:systemd.slice(5)
+Before=slices.target
+
+[Slice]
+# Data workload resources
+CPUAccounting=yes
+CPUQuota=400%
+MemoryAccounting=yes
+MemoryMax=8G
+MemoryHigh=6G
+TasksAccounting=yes
+TasksMax=4096
+
+[Install]
+WantedBy=multi-user.target

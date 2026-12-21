@@ -1,0 +1,39 @@
+[Unit]
+Description=DomlyOS Data Quick Look Inspector
+Documentation=file:/usr/share/doc/domlyos/README.md
+After=local-fs.target
+Before=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/data-quicklook
+Restart=on-failure
+RestartSec=5
+
+# Security invariants
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/tmp
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@mount @reboot @swap @obsolete
+SystemCallArchitectures=native
+LockPersonality=yes
+MemoryMax=512M
+CPUQuota=200%
+
+# Read-only file descriptor enforcement
+# data-quicklook operates in read-only mode only
+ReadWritePaths=
+ReadOnlyPaths=/usr /etc
+
+[Install]
+WantedBy=multi-user.target

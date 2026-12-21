@@ -1,0 +1,48 @@
+# AppArmor profile for data-quicklook (Columnar Inspector)
+# Enforces read-only file descriptor constraints
+
+#include <tunables/global>
+
+/usr/bin/data-quicklook {
+  #include <abstractions/base>
+  #include <abstractions/consoles>
+  #include <abstractions/authentication>
+
+  # Read-only file access for data inspection
+  /usr/** r,
+  /etc/** r,
+  /home/** r,
+  /var/** r,
+  /tmp/** rw,
+
+  # Allow access to user data files
+  owner @{HOME}/** r,
+  owner /run/user/[0-9]*/** r,
+
+  # Network operations (none needed for local file inspection)
+  # deny network,
+
+  # Capabilities
+  capability dac_read_search,
+  capability dac_override,
+
+  # Pointer
+  pointer 0x7f0000000000-0x7fffffffffff,
+
+  # Rules
+  /usr/bin/data-quicklook ix,
+  /usr/lib/**/*.so* mr,
+  /usr/share/** r,
+  /proc/** r,
+  /sys/** r,
+
+  # Deny all writes except tmp
+  deny /usr/** w,
+  deny /etc/** w,
+  deny /var/** w,
+  deny /home/** w,
+
+  # Profile is enforced
+  profile data-quicklook {
+  }
+}

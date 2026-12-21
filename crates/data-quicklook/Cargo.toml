@@ -2,8 +2,25 @@
 name = "data-quicklook"
 version = "0.1.0"
 edition = "2021"
-description = "DomlyOS data-quicklook (Phase 0 scaffold; implementation lands in a later phase)"
+description = "DomlyOS data-quicklook — AppArmor-confined read-only columnar inspector"
 license = "MIT"
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+csv = "1.3"
+
+[dev-dependencies]
+serde_json = { workspace = true }

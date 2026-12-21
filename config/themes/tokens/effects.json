@@ -1,0 +1,22 @@
+{
+  "effects": {
+    "blur": {
+      "level": 6,
+      "passes": 2,
+      "enabled": true
+    },
+    "transparency": {
+      "enabled": true,
+      "base": 0.95
+    },
+    "border": {
+      "width": 1,
+      "radius": 8
+    },
+    "shadow": {
+      "enabled": true,
+      "range": 4,
+      "power": 3
+    }
+  }
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Interactive Graphics plane (Hyprland, Quickshell, terminal)
+Documentation=man:systemd.slice(5)
+Before=slices.target
+[Slice]
+# Interactive Graphics plane: session-shell.slice
+# Hyprland, Quickshell, terminal (Foot/Ghostty)
+CPUWeight=10000
+MemoryMax=8G
+TasksMax=4096
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,10 @@
 # Runs inside the image after packages are installed, before the image is
 # finalized. Responsibilities:
 #   1. Enable AppArmor so profiles are loaded at boot.
+#   2. Mask colliding hypr* user units (hyprpaper, hypridle, hyprpolkitagent,
+#      hyprsunset) so they do not collide with the DomlyOS session shell.
+#   3. Enable the four-plane privilege slices (session-shell, data-workload,
+#      ai-inference).
 #
 # See AGENTS.md §2.7 (Infrastructure as Code) and §4 (Security Invariants).
 # =============================================================================
@@ -19,6 +23,37 @@ echo "[postinst] DomlyOS unit hygiene"
 if command -v systemctl >/dev/null 2>&1; then
     systemctl enable apparmor 2>/dev/null || true
     echo "[postinst] enabled apparmor"
+fi
+
+# -----------------------------------------------------------------------------
+# 2. Mask colliding hypr* user units.
+#    The DomlyOS session shell uses Hyprland 0.55.2+ with modular Lua config.
+#    The following user units are masked to prevent collisions:
+#      - hyprpaper.service (wallpaper)
+#      - hypridle.service (idle daemon)
+#      - hyprpolkitagent.service (polkit agent)
+#      - hyprsunset.service (night light)
+# -----------------------------------------------------------------------------
+if command -v systemctl >/dev/null 2>&1; then
+    for unit in hyprpaper hypridle hyprpolkitagent hyprsunset; do
+        systemctl --user mask "${unit}.service" 2>/dev/null || true
+        echo "[postinst] masked ${unit}.service"
+    done
+fi
+
+# -----------------------------------------------------------------------------
+# 3. Enable the four-plane privilege slices.
+#    The DomlyOS architecture partitions execution across four isolated
+#    failure domains:
+#      - session-shell.slice (Interactive Graphics)
+#      - data-workload.slice (Untrusted Data Parsing)
+#      - ai-inference.slice (Local LLM Inference)
+# -----------------------------------------------------------------------------
+if command -v systemctl >/dev/null 2>&1; then
+    for slice in session-shell data-workload ai-inference; do
+        systemctl enable "${slice}.slice" 2>/dev/null || true
+        echo "[postinst] enabled ${slice}.slice"
+    done
 fi
 
 echo "[postinst] unit hygiene complete"

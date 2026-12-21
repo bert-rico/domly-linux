@@ -1,0 +1,16 @@
+[Unit]
+Description=DomlyOS encrypted disk swap (LUKS2)
+Documentation=man:systemd-cryptsetup@.service(8) man:crypttab(5)
+DefaultDependencies=no
+Before=swap.target
+After=cryptsetup.target
+Conflicts=umount.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# The swap partition is encrypted with LUKS2.
+# The passphrase is provided via TPM 2.0 PCR sealing or passphrase fallback.
+ExecStart=/usr/sbin/cryptsetup open /dev/disk/by-partuuid/swap ${SWAP_DEVICE}
+ExecStop=/usr/sbin/cryptsetup close ${SWAP_DEVICE}
+[Install]
+RequiredBy=swap.target

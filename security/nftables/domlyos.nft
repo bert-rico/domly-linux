@@ -1,0 +1,58 @@
+#!/usr/sbin/nft -f
+# =============================================================================
+# DomlyOS — nftables ruleset (Phase 1: Network confinement)
+# =============================================================================
+# Default-deny inbound traffic on external interfaces.
+# Loopback AI confinement: llama-server and ai-supervisor are loopback-only.
+#
+# See AGENTS.md §4.1 (Network Confinement) and REQ-SEC-02.
+# =============================================================================
+
+table inet domlyos {
+    # Default policy: drop inbound, accept outbound (except loopback AI).
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        # Allow established/related connections.
+        ct state established,related accept
+
+        # Allow loopback traffic (local LLM inference).
+        iif lo accept
+
+        # Allow DHCP client.
+        udp sport 68 udp dport 67 accept
+
+        # Allow ICMP (ping, path MTU).
+        ip protocol icmp accept
+        ip6 protocol icmpv6 accept
+
+        # Default-deny inbound on external interfaces.
+        # All other inbound traffic is dropped by the default policy.
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}
+
+table inet domlyos_ai {
+    # Loopback-only confinement for AI inference.
+    # llama-server: IPAddressDeny=any, IPAddressAllow=127.0.0.1 ::1.
+    # ai-supervisor: loopback/Unix socket only.
+    chain input {
+        type filter hook input priority 1; policy drop;
+
+        # Allow established/related connections on loopback.
+        ct state established,related accept
+
+        # Allow loopback traffic only.
+        iif lo accept
+
+        # Default-deny on external interfaces.
+        # All other inbound traffic is dropped.
+    }
+}

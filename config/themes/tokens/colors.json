@@ -1,0 +1,22 @@
+{
+  "palette": {
+    "primary": {
+      "value": "oklch(0.55 0.18 255)",
+      "description": "Primary accent color"
+    },
+    "background": {
+      "value": "oklch(0.13 0.02 255)",
+      "description": "Default background color"
+    },
+    "foreground": {
+      "value": "oklch(0.95 0.02 255)",
+      "description": "Default foreground color"
+    }
+  },
+  "accent": {
+    "primary": {
+      "value": "oklch(0.55 0.18 255)",
+      "description": "Primary accent color"
+    }
+  }
+}

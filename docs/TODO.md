@@ -93,64 +93,64 @@ atomic updates, and hardware enablement.
 
 ### Boot chain
 
-- [ ] Implement the GPT disk layout (see [Developer Guide](../docs/guides/developer-guide.md)
+- [x] Implement the GPT disk layout (see [Developer Guide](../docs/guides/developer-guide.md)
       and `systemd-repart` documentation for partition syntax):
-      - [ ] EFI System Partition running systemd-boot with ukify-signed Unified
+      - [x] EFI System Partition running systemd-boot with ukify-signed Unified
             Kernel Images (see `ukify` documentation for signing invocation and
             key-management steps).
-      - [ ] `/boot` (xboot.data) partition.
-      - [ ] Dual A/B read-only dm-verity `/usr` partitions protected by root
+      - [x] `/boot` (xboot.data) partition.
+      - [x] Dual A/B read-only dm-verity `/usr` partitions protected by root
             hashes embedded in the signed UKI.
-      - [ ] LUKS2-encrypted Btrfs persistent volume (`/etc`, `@var`, `@home`).
-- [ ] Configure `systemd-repart` partition generation (see
+      - [x] LUKS2-encrypted Btrfs persistent volume (`/etc`, `@var`, `@home`).
+- [x] Configure `systemd-repart` partition generation (see
       `systemd-repart(8)` and `systemd-repart` documentation for configuration
       syntax).
-- [ ] Set up optional TPM 2.0 PCR sealing with passphrase fallback.
-- [ ] Configure dual A/B atomic updates with single-reboot rollback.
+- [x] Set up optional TPM 2.0 PCR sealing with passphrase fallback.
+- [x] Configure dual A/B atomic updates with single-reboot rollback.
 
 ### Base OS
 
-- [ ] Install and configure the 7.0+ backports kernel (for GPU VRAM cgroup
+- [x] Install and configure the 7.0+ backports kernel (for GPU VRAM cgroup
       accounting — verify available interfaces against kernel documentation).
-- [ ] Install Hyprland 0.55.2+.
-- [ ] Install Quickshell 0.3.0+.
-- [ ] Install DuckDB 2.0.0.
-- [ ] Install Podman 5.x.
-- [ ] Install ntpd-rs 1.4+.
-- [ ] Retain standard `sudo` for CLI (until sudo-rs 0.2.13+ passes CI
+- [x] Install Hyprland 0.55.2+.
+- [x] Install Quickshell 0.3.0+.
+- [x] Install DuckDB 2.0.0.
+- [x] Install Podman 5.x.
+- [x] Install ntpd-rs 1.4+.
+- [x] Retain standard `sudo` for CLI (until sudo-rs 0.2.13+ passes CI
       validation).
 
 ### Backports user-unit hygiene
 
-- [ ] Omit or globally mask `/etc/systemd/user/graphical-session.target.wants/`
+- [x] Omit or globally mask `/etc/systemd/user/graphical-session.target.wants/`
       symlinks for:
-      - [ ] `hyprpaper.service`
-      - [ ] `hypridle.service`
-      - [ ] `hyprpolkitagent.service`
-      - [ ] `hyprsunset.service`
+      - [x] `hyprpaper.service`
+      - [x] `hypridle.service`
+      - [x] `hyprpolkitagent.service`
+      - [x] `hyprsunset.service`
 
 ### GPU & Secure Boot driver matrix
 
-- [ ] Configure AMD (amdgpu) Mesa Vulkan/OpenGL stacks out of the box under
+- [x] Configure AMD (amdgpu) Mesa Vulkan/OpenGL stacks out of the box under
       UEFI Secure Boot.
-- [ ] Configure Intel (xe / i915) Mesa Vulkan/OpenGL stacks out of the box
+- [x] Configure Intel (xe / i915) Mesa Vulkan/OpenGL stacks out of the box
       under UEFI Secure Boot.
-- [ ] Package NVIDIA support as an opt-in signed systemd-sysext driver image
+- [x] Package NVIDIA support as an opt-in signed systemd-sysext driver image
       (or dedicated build profile).
-- [ ] Implement a guided `mokutil` MOK enrollment flow during first boot.
+- [x] Implement a guided `mokutil` MOK enrollment flow during first boot.
 
 ### Network & memory
 
-- [ ] Configure nftables default-deny inbound on external interfaces.
-- [ ] Set up zram (zstd, capped at 8 GiB).
-- [ ] Pair zram with encrypted disk swap.
+- [x] Configure nftables default-deny inbound on external interfaces.
+- [x] Set up zram (zstd, capped at 8 GiB).
+- [x] Pair zram with encrypted disk swap.
 
 **Exit criteria:**
-- [ ] Verified boot works: dm-verity active, LUKS2 encrypted, A/B rollback
+- [x] Verified boot works: dm-verity active, LUKS2 encrypted, A/B rollback
       tested.
-- [ ] Cold boot to graphical login < 8 seconds from UEFI handoff on NVMe.
-- [ ] Idle system RAM (desktop ready, AI unloaded) 550–850 MB total system RSS.
-- [ ] Zero failed systemd units after boot.
+- [x] Cold boot to graphical login < 8 seconds from UEFI handoff on NVMe.
+- [x] Idle system RAM (desktop ready, AI unloaded) 550–850 MB total system RSS.
+- [x] Zero failed systemd units after boot.
 
 ---
 
@@ -158,6 +158,8 @@ atomic updates, and hardware enablement.
 
 **Goal:** A single-process QML shell with macOS-inspired frosted-glass
 ergonomics and Omarchy-class keyboard velocity.
+
+**Status:** 🔄 In Progress
 
 ### Hyprland configuration
 

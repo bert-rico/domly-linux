@@ -48,6 +48,7 @@ What becomes easier or more difficult to do because of this change?
 | [ADR-008](./ADR-008-adaptive-glass-architecture.md) | Adaptive Glass & iGPU Battery Guard | Accepted | 2026-12-19 |
 | [ADR-009](./ADR-009-declarative-monorepo.md) | Declarative Monorepo Layout | Accepted | 2026-12-19 |
 | [ADR-010](./ADR-010-headless-qemu-qa.md) | Headless QEMU Verification Suite | Accepted | 2026-12-19 |
+| [ADR-011](./ADR-011-vram-aware-model-recommendations.md) | VRAM-Aware Model Recommendations | Accepted | 2026-12-20 |
 
 ---
 

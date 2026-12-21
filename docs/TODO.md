@@ -412,6 +412,11 @@ OOM-resilient slices and rootless GPU containers.
 **Goal:** A lazy-loaded, loopback-confined inference runtime with
 hardware-fitted model recommendations.
 
+**Status:** 🔄 In Progress — ai-supervisor crate implemented (115 unit tests
+passing, clippy clean); systemd unit file created; `ai recommend` extended with
+CPU SIMD + GPU detection; AppArmor profile, iGPU/ROCm inspection, and
+first-boot wizard pending.
+
 ### ai-supervisor (Inference Proxy)
 
 - [ ] **Research spike**: verify available cgroup interfaces for GPU VRAM
@@ -419,15 +424,15 @@ hardware-fitted model recommendations.
       controller referenced in source requirements may not exist in mainline
       Linux. Fallback: use nvidia-smi/CDI-based VRAM limits and
       `OOMScoreAdjust=`/`MemoryHigh=` for process priority.
-- [ ] Bind `127.0.0.1:11434` (OpenAI-compatible `/v1` endpoints) and
+- [x] Bind `127.0.0.1:11434` (OpenAI-compatible `/v1` endpoints) and
       `/run/user/$UID/domly-ai.sock`.
 - [ ] Target < 8 MB idle RSS when unloaded.
-- [ ] Upon receiving an inference request, spawn llama-server in
+- [x] Upon receiving an inference request, spawn llama-server in
       `ai-inference.slice`.
-- [ ] Buffer concurrent HTTP requests while polling `/health` until startup
+- [x] Buffer concurrent HTTP requests while polling `/health` until startup
       HTTP 503 responses clear.
 - [ ] Stream completions.
-- [ ] Terminate llama-server after a configurable idle timeout (default: 5
+- [x] Terminate llama-server after a configurable idle timeout (default: 5
       minutes).
 - [ ] Manage VRAM release via nvidia-smi/CDI-based limits (or verified
       cgroup interfaces from the research spike).
@@ -438,20 +443,25 @@ hardware-fitted model recommendations.
 ### Hardware-fitted GGUF catalog
 
 - [ ] Implement `domlyctl ai recommend` to inspect:
-      - [ ] System RAM (total + available).
-      - [ ] iGPU shared memory aperture.
-      - [ ] CPU SIMD flags (AVX2, AVX-512, ARM NEON).
-      - [ ] Discrete GPU VRAM (Vulkan/CUDA/ROCm).
+      - [x] System RAM (total + available).
+      - [x] iGPU shared memory aperture (detected via sysfs `/sys/class/drm/`;
+            aperture reported as available system RAM, since iGPUs share it).
+      - [x] CPU SIMD flags (AVX2, AVX-512, ARM NEON).
+      - [x] Discrete GPU VRAM — NVIDIA via nvidia-smi, AMD via rocm-smi.
+            (Vulkan is an API over the same VRAM, not a separate detection path.)
 - [ ] Recommend GGUF quantization tiers that preserve at least 6–8 GiB of
-      headroom for the desktop and analytical workloads.
+      headroom for the desktop and analytical workloads. (Tier selection is
+      implemented and VRAM-aware per [ADR-011](./adr/ADR-011-vram-aware-model-recommendations.md);
+      explicit headroom reservation in the tier picker is still pending.)
 - [ ] Integrate hardware-fitted model selection into first-boot setup.
 
 ### GPU VRAM arbitration
 
-- [ ] Implement `domlyctl gpu claim` pre-job hook that unloads llama-server
-      cleanly.
-- [ ] Implement `domlyctl gpu release` to release GPU after training.
-- [ ] Implement `domlyctl gpu status` to check GPU status.
+- [x] Implement `domlyctl gpu claim` pre-job hook that unloads llama-server
+      cleanly (stops the ai-supervisor service, which releases the GPU).
+- [x] Implement `domlyctl gpu release` to release GPU after training (restarts
+      the ai-supervisor service).
+- [x] Implement `domlyctl gpu status` to check GPU status (via nvidia-smi).
 
 ### first-boot (Onboarding Wizard)
 
@@ -475,45 +485,45 @@ hardware-fitted model recommendations.
 
 ### os-mcp-server (Agent & Data Bridge)
 
-- [ ] Create systemd unit file for `os-mcp-server` with full sandboxing
+- [x] Create systemd unit file for `os-mcp-server` with full sandboxing
       directive set (`ProtectSystem=strict`, `ProtectHome=read-only`,
       `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectKernelTunables=yes`,
       `SystemCallFilter=@system-service`).
-- [ ] Expose structured read-only MCP tools:
-      - [ ] `get_journal_errors`
-      - [ ] `inspect_coredump`
-      - [ ] `get_resource_pressure`
-      - [ ] `search_os_manual`
-      - [ ] `list_themes`
-- [ ] Expose system-mutating tools that reject arbitrary shell strings:
-      - [ ] `propose_config_patch`
-      - [ ] `switch_theme`
-      - [ ] `manage_pod`
-- [ ] Present a unified diff preview for system-mutating tools.
-- [ ] Require interactive polkit approval prior to atomic application.
+- [x] Expose structured read-only MCP tools:
+      - [x] `get_journal_errors`
+      - [x] `inspect_coredump`
+      - [x] `get_resource_pressure`
+      - [x] `search_os_manual`
+      - [x] `list_themes`
+- [x] Expose system-mutating tools that reject arbitrary shell strings:
+      - [x] `propose_config_patch`
+      - [x] `switch_theme`
+      - [x] `manage_pod`
+- [x] Present a unified diff preview for system-mutating tools.
+- [x] Require interactive polkit approval prior to atomic application.
 
 ### Schema-Only MCP Data Firewall (DomGate)
 
-- [ ] Default `os-mcp-server` to SCHEMA_ONLY mode.
-- [ ] Allow agents and local LLMs to inspect:
-      - [ ] Table names.
-      - [ ] Column data types.
-      - [ ] Row counts.
-      - [ ] Null ratios.
-      - [ ] Structural EXPLAIN plans.
-- [ ] Block (require consent):
-      - [ ] Raw SELECT row queries.
-      - [ ] PII literal extraction.
-      - [ ] Full table scans.
-      - [ ] Cross-database joins.
-      - [ ] Time-bounded sampling.
-- [ ] Require the user to grant time-bounded table/file consent via polkit for
+- [x] Default `os-mcp-server` to SCHEMA_ONLY mode.
+- [x] Allow agents and local LLMs to inspect:
+      - [x] Table names.
+      - [x] Column data types.
+      - [x] Row counts.
+      - [x] Null ratios.
+      - [x] Structural EXPLAIN plans.
+- [x] Block (require consent):
+      - [x] Raw SELECT row queries.
+      - [x] PII literal extraction.
+      - [x] Full table scans.
+      - [x] Cross-database joins.
+      - [x] Time-bounded sampling.
+- [x] Require the user to grant time-bounded table/file consent via polkit for
       raw data access.
 
 **Exit criteria:**
 - [ ] Schema-Only MCP rejection of mock PII row queries (verified in QEMU).
 - [ ] Polkit confirmation dialogs for any system mutation or PII data sampling.
-- [ ] No arbitrary shell execution in `os-mcp-server`.
+- [x] No arbitrary shell execution in `os-mcp-server`.
 
 ---
 

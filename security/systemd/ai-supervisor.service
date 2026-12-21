@@ -1,0 +1,47 @@
+[Unit]
+Description=DomlyOS AI Supervisor (loopback-confined inference proxy)
+Documentation=file:/usr/share/doc/domlyos/README.md
+After=local-fs.target network.target
+Before=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ai-supervisor
+Restart=on-failure
+RestartSec=5
+
+# Run inside the AI inference slice (ADR-001 four-plane model)
+Slice=ai-inference.slice
+
+# Security invariants
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/tmp
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@mount @reboot @swap @obsolete
+SystemCallArchitectures=native
+LockPersonality=yes
+
+# Loopback confinement: local inference has no external network access.
+# The supervisor binds 127.0.0.1:11434 (OpenAI-compatible API) and a
+# per-user Unix socket (/run/user/$UID/domly-ai.sock).
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1
+IPAddressAllow=::1
+
+# Resource limits: < 8 MB idle RSS target.
+MemoryMax=512M
+MemoryHigh=256M
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

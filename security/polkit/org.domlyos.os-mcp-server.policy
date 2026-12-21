@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/software/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+
+  <vendor>DomlyOS</vendor>
+  <vendor_url>https://domlyos.org</vendor_url>
+  <icon_name>domlyos</icon_name>
+
+  <description>DomlyOS MCP data firewall policy</description>
+  <message>Authentication is required for DomlyOS MCP data operations</message>
+  <icon_name>domlyos</icon_name>
+
+  <action id="org.domlyos.mcp.data.read">
+    <description>Read MCP data (schema-only by default)</description>
+    <message>Authentication is required to read data via MCP</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.mcp.data.read_raw">
+    <description>Read raw table rows via MCP (requires consent)</description>
+    <message>Authentication is required to read raw data via MCP</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.mcp.config.patch">
+    <description>Apply configuration patch via MCP</description>
+    <message>Authentication is required to apply a configuration patch</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.mcp.theme.switch">
+    <description>Switch visual theme via MCP</description>
+    <message>Authentication is required to switch the visual theme</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.mcp.module.unload">
+    <description>Unload an MCP module via MCP</description>
+    <message>Authentication is required to unload an MCP module</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.mcp.module.load">
+    <description>Load an MCP module via MCP</description>
+    <message>Authentication is required to load an MCP module</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.mcp.backend.install">
+    <description>Install an MCP backend entity via MCP</description>
+    <message>Authentication is required to install an MCP backend entity</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.domlyos.mcp.backend.remove">
+    <description>Remove an MCP backend entity via MCP</description>
+    <message>Authentication is required to remove an MCP backend entity</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+</policyconfig>

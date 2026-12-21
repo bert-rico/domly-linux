@@ -2,8 +2,32 @@
 name = "ai-supervisor"
 version = "0.1.0"
 edition = "2021"
-description = "DomlyOS ai-supervisor (Phase 0 scaffold; implementation lands in a later phase)"
+description = "DomlyOS ai-supervisor — loopback-confined inference proxy with lazy llama-server lifecycle"
 license = "MIT"
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[[bin]]
+name = "ai-supervisor"
+path = "src/main.rs"
+
+[lib]
+name = "ai_supervisor"
+path = "src/lib.rs"

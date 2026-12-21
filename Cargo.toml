@@ -51,3 +51,9 @@ clap = { version = "4.6", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
+# D-Bus client for the polkit authorization backend (org.freedesktop.PolicyKit1).
+# Default features enable the blocking API (async-io + blocking-api), which is
+# the synchronous wrapper over zbus's async runtime — no external async
+# runtime is required by the host crate.
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
+zvariant = "5.15"

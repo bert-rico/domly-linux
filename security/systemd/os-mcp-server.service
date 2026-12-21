@@ -1,0 +1,40 @@
+[Unit]
+Description=DomlyOS MCP Server (Agent & Data Bridge, Schema-Only DOM gate)
+Documentation=file:/usr/share/doc/domlyos/README.md
+After=local-fs.target
+Before=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/os-mcp-server
+Restart=on-failure
+RestartSec=5
+
+# Run inside the data-workload slice (ADR-001 four-plane model).
+Slice=data-workload.slice
+
+# Security invariants
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/tmp
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@mount @reboot @swap @obsolete
+SystemCallArchitectures=native
+LockPersonality=yes
+
+# Resource limits: data-inspection daemon.
+MemoryMax=512M
+MemoryHigh=256M
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

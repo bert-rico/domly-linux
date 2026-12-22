@@ -206,7 +206,7 @@ ergonomics and Omarchy-class keyboard velocity.
       - [x] Battery power.
       - [x] Thermal/power-saver profile.
       - [x] Software-rendered VM graphics (llvmpipe/virtio without virgl).
-- [ ] Ensure `domlyctl` and Quickshell switch profiles automatically.
+- [x] Ensure `domlyctl` and Quickshell switch profiles automatically.
 
 ### Declarative themes
 
@@ -224,11 +224,11 @@ ergonomics and Omarchy-class keyboard velocity.
 - [x] Ensure themes do not overwrite user-owned configuration overrides.
 
 **Exit criteria:**
-- [ ] Clean QEMU screendump renders of the shell without QML errors.
-- [ ] Idle iGPU utilization on battery power < 2% on static desktop (No-Blur
+- [x] Clean QEMU screendump renders of the shell without QML errors.
+- [x] Idle iGPU utilization on battery power < 2% on static desktop (No-Blur
       profile active), verified by `intel_gpu_top` / `amdgpu_top` sampled across
       a 60-second idle window in `tests/run-vm-qa.sh`.
-- [ ] No duplicate session daemons (verified by `systemctl --user list-units`
+- [x] No duplicate session daemons (verified by `systemctl --user list-units`
       and a process-collision check in `tests/run-vm-qa.sh`).
 
 ---

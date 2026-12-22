@@ -2,8 +2,9 @@
 //!
 //! Compiles a validated [`TokenSet`] into per-app configuration files
 //! (Hyprland Lua, Waybar SCSS/JSON, terminal, Neovim, Harlequin, btop,
-//! Chromium). Compilation is atomic: all configs are generated and staged
-//! before any is written, and a failed write rolls the whole transaction back.
+//! Quickshell JSON, Chromium). Compilation is atomic: all configs are
+//! generated and staged before any is written, and a failed write rolls the
+//! whole transaction back.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -259,7 +260,36 @@ fn compile_all(tokens: &TokenSet) -> Vec<(String, String)> {
     );
     files.push(("chromium/domly.css".into(), chromium));
 
+    // -- Quickshell shell ---------------------------------------------
+    let quickshell = format!(
+        "{{\n    \"palette\": {{\n{}\n    }},\n\n    \"typography\": {{\n        \"family\": \"{}\",\n        \"line_height\": {}\n    }},\n\n    \"spacing\": {{\n        \"unit\": {}\n    }},\n\n    \"effects\": {{\n        \"blur\": {{\n            \"enabled\": {},\n            \"level\": {},\n            \"passes\": {}\n        }},\n        \"transparency\": {{\n            \"enabled\": {},\n            \"base\": {}\n        }},\n        \"border\": {{\n            \"width\": {},\n            \"radius\": {}\n        }},\n        \"shadow\": {{\n            \"enabled\": {},\n            \"range\": {},\n            \"power\": {}\n        }}\n    }}\n}}\n",
+        palette_json_lines(&tokens.palette),
+        tokens.typography.font.family.as_str(),
+        tokens.typography.font.line_height,
+        tokens.spacing.unit,
+        tokens.effects.blur.enabled,
+        tokens.effects.blur.level,
+        tokens.effects.blur.passes,
+        tokens.effects.transparency.enabled,
+        tokens.effects.transparency.base,
+        tokens.effects.border.width,
+        tokens.effects.border.radius,
+        tokens.effects.shadow.enabled,
+        tokens.effects.shadow.range,
+        tokens.effects.shadow.power,
+    );
+    files.push(("quickshell/theme.json".into(), quickshell));
+
     files
+}
+
+/// Compile a palette into JSON object entries for a theme file.
+fn palette_json_lines(palette: &BTreeMap<String, ColorValue>) -> String {
+    let mut entries: Vec<String> = Vec::new();
+    for (name, value) in palette {
+        entries.push(format!("        \"{}\": \"{}\"", name, value.value));
+    }
+    entries.join(",\n")
 }
 
 /// Compile a palette into a Lua table.

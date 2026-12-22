@@ -606,6 +606,51 @@ fn test_secret_store_list_keys_empty() {
 }
 
 #[test]
+fn test_theme_compiler_emits_quickshell_theme() {
+    // Use std::env::temp_dir() so the test is portable across platforms.
+    let token_dir = std::env::temp_dir().join("domly-test-tokens-quickshell");
+    let output_dir = std::env::temp_dir().join("domly-test-output-quickshell");
+
+    // Clean up any previous test.
+    let _ = fs::remove_dir_all(&token_dir);
+    let _ = fs::remove_dir_all(&output_dir);
+
+    // Create token directory with test data.
+    fs::create_dir_all(&token_dir).unwrap();
+
+    let colors_json = r##"{"palette": {"primary": {"value": "#33ccff"}, "background": {"value": "#000000"}, "foreground": {"value": "#ffffff"}, "accent": {"value": "#33ccff"}}}"##;
+    fs::write(token_dir.join("colors.json"), colors_json).unwrap();
+
+    let typography_json = r##"{"font": {"family": "Inter", "weights": [400, 700]}}"##;
+    fs::write(token_dir.join("typography.json"), typography_json).unwrap();
+
+    let spacing_json = r##"{"spacing": {"unit": 4, "radius": {"md": 8}}}"##;
+    fs::write(token_dir.join("spacing.json"), spacing_json).unwrap();
+
+    let effects_json = r##"{"effects": {"blur": {"enabled": true, "level": 6, "passes": 2}, "transparency": {"enabled": true, "base": 0.95}, "border": {"width": 1, "radius": 8}, "shadow": {"enabled": true, "range": 4, "power": 3}}}"##;
+    fs::write(token_dir.join("effects.json"), effects_json).unwrap();
+
+    let compiler = ThemeCompiler::new(&token_dir, &output_dir);
+    let report = compiler.compile().unwrap();
+
+    assert!(report.written.contains(&"quickshell/theme.json".to_string()));
+
+    let theme_path = output_dir.join("quickshell").join("theme.json");
+    let compiled = fs::read_to_string(&theme_path).unwrap();
+
+    // The compiled theme must carry the palette, typography, and effects.
+    assert!(compiled.contains("\"primary\": \"#33ccff\""));
+    assert!(compiled.contains("\"background\": \"#000000\""));
+    assert!(compiled.contains("\"family\": \"Inter\""));
+    assert!(compiled.contains("\"blur\": {"));
+    assert!(compiled.contains("\"level\": 6"));
+
+    // Clean up.
+    let _ = fs::remove_dir_all(&token_dir);
+    let _ = fs::remove_dir_all(&output_dir);
+}
+
+#[test]
 fn test_theme_compiler_compile_empty() {
     let token_dir = PathBuf::from("/tmp/test-tokens-empty");
     let output_dir = PathBuf::from("/tmp/test-output-empty");

@@ -10,6 +10,7 @@ pub mod ai;
 pub mod system;
 pub mod data;
 pub mod snapshot;
+pub mod power;
 
 pub use gpu::GpuManager;
 pub use pod::PodManager;
@@ -17,3 +18,4 @@ pub use ai::AiManager;
 pub use system::SystemHealth;
 pub use data::DataWorkspace;
 pub use snapshot::SnapshotManager;
+pub use power::PowerManager;

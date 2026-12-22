@@ -22,6 +22,8 @@
 #      inside data-workload.slice.
 #   4. Schema-Only MCP rejection of mock PII row queries.
 #   5. Clean QEMU screendump renders without QML errors.
+#   6. Idle iGPU utilization under 2% on the static desktop (No-Blur
+#      profile), sampled over a 60-second window.
 #
 # References:
 #   ADR-010 — Headless QEMU Verification Suite.
@@ -220,6 +222,21 @@ check_duplicate_daemons() {
     fi
   done
 
+  # Cross-check against systemd's view: exactly one loaded unit must supply
+  # each session daemon. A stray duplicate unit file (waybar.service and
+  # waybar-desktop.service, or an instantiated @-variant) would launch a
+  # second daemon and corrupt the cgroup slice and window stack.
+  local -a session_units=("hyprland" "quickshell" "waybar" "wofi" "rofi")
+  local unit
+  for unit in "${session_units[@]}"; do
+    local unit_matches
+    unit_matches=$(systemctl --user list-units --all --plain --no-legend 2>/dev/null | awk '{print $1}' | grep -cE "^${unit}(@|\.|$)" || true)
+
+    if [[ "$unit_matches" -gt 1 ]]; then
+      record_result "FAIL" "Systemd reports multiple loaded units for $unit"
+    fi
+  done
+
   # Also check for duplicate processes using the same name.
   local proc_count
   proc_count=$(ps aux | awk '{print $11}' | sort | uniq -c | awk '$1 > 1 {print $2}' | wc -l)
@@ -227,6 +244,72 @@ check_duplicate_daemons() {
   if [[ "$proc_count" -gt 0 ]]; then
     record_result "WARN" "Some processes have multiple instances (expected for multi-user systems)"
   fi
+}
+
+# -----------------------------------------------------------------------------
+# Idle iGPU utilization
+# -----------------------------------------------------------------------------
+
+# Verify the static desktop (translucent-matte / No-Blur profile) keeps the
+# iGPU below the 2% idle utilization threshold, sampled over a 60-second
+# window.
+check_idle_gpu() {
+  local output_dir="$1"
+
+  local gpu_tool=""
+  if have_command intel_gpu_top; then
+    gpu_tool="intel_gpu_top"
+  elif have_command amdgpu_top; then
+    gpu_tool="amdgpu_top"
+  else
+    record_result "WARN" "No GPU quantification tool (intel_gpu_top/amdgpu_top) available"
+    return 0
+  fi
+
+  print_header "Checking idle iGPU utilization"
+
+  # Sample the GPU over a 60-second window while the desktop idles. Both
+  # tools render periodic percentage rows when their output is not a TTY.
+  local window=60
+  local log_file="$output_dir/gpu-idle-sample.log"
+
+  echo "Sampling $gpu_tool over a ${window}s idle window..."
+
+  "$gpu_tool" > "$log_file" 2>&1 &
+  local sampler_pid=$!
+
+  sleep "$window"
+
+  # Stop the sampler (SIGTERM; both tools exit on signal).
+  kill "$sampler_pid" 2>/dev/null || true
+
+  local busy
+  busy=$(parse_gpu_busy "$log_file" || true)
+
+  if [[ -z "$busy" ]]; then
+    record_result "WARN" "$gpu_tool output could not be parsed"
+    return 0
+  fi
+
+  # The threshold is "under 2%", so a reading of exactly 2.00% fails.
+  if awk -v avg="$busy" 'BEGIN { exit (avg >= 2 ? 1 : 0) }'; then
+    record_result "PASS" "Idle iGPU utilization ${busy}% (sampled over the ${window}s window)"
+  else
+    record_result "FAIL" "Idle iGPU utilization ${busy}% exceeds the 2% threshold"
+  fi
+
+  # Save raw log for reference.
+  echo "GPU idle log: $log_file"
+}
+
+# Report the peak busy percentage in a GPU sampler log, printed to two
+# decimals. The threshold applies to the busiest engine, so the peak is the
+# number that must stay under it. Returns nonzero when the log has no
+# percentage tokens.
+parse_gpu_busy() {
+  local log_file="$1"
+
+  grep -oE "[0-9]+(?:\.[0-9]+)? ?%" "$log_file" 2>/dev/null | awk '{ v = $1 + 0; if (v > max) max = v } END { if (NR > 0) printf "%.2f", max; else exit 1 }'
 }
 
 # Check AppArmor status.
@@ -523,6 +606,32 @@ check_screendumps() {
   else
     record_result "WARN" "Screendump helper not available"
   fi
+
+  # A clean render log contains no QML errors: QML parse or runtime failures
+  # always reference the .qml source (e.g. "shell.qml:42:5: TypeError").
+  # The QEMU serial log carries the console output of the shell session.
+  local qml_scan=""
+  if [[ -f "$output_dir/qemu.log" ]]; then
+    qml_scan="$(cat "$output_dir/qemu.log")"
+  fi
+  if have_command journalctl; then
+    qml_scan="$qml_scan
+$(journalctl --user --no-pager 2>/dev/null || true)"
+  fi
+
+  if [[ -z "$qml_scan" ]]; then
+    record_result "WARN" "No shell output available to check for QML errors"
+    return 0
+  fi
+
+  local qml_errors
+  qml_errors=$(grep -icE "\.qml:[0-9]+|[Qq]ml.*(error|failed)|(error|failed).*[Qq]ml|TypeError|ReferenceError" <<< "$qml_scan" || true)
+
+  if [[ "$qml_errors" -gt 0 ]]; then
+    record_result "FAIL" "QML errors detected in shell output ($qml_errors lines)"
+  else
+    record_result "PASS" "No QML errors in shell output"
+  fi
 }
 
 # -----------------------------------------------------------------------------
@@ -617,6 +726,7 @@ main() {
   # Run verification checks.
   check_failed_units
   check_duplicate_daemons
+  check_idle_gpu "$output_dir"
   check_apparmor
   check_nftables
   check_ai_sandbox

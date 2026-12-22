@@ -205,6 +205,9 @@ pub enum AiCommand {
 pub enum SystemCommand {
     /// Report system health.
     Health,
+
+    /// Report the power state and the adaptive shell profile in effect.
+    Power,
 }
 
 impl Command {

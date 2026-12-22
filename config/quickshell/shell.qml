@@ -11,6 +11,7 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Controls
@@ -41,31 +42,52 @@ ShellRoot {
     // =========================================================================
     // Power & renderer detection (Phase 2: Adaptive glass auto-switch)
     // =========================================================================
+    //
+    // Three independent signals determine the adaptive profile:
+    //   * UPower D-Bus state — whether the system is on battery power.
+    //   * power-profiles-daemon — whether a power-saver profile is requested.
+    //   * the GL renderer string — llvmpipe/softpipe/swrast indicate
+    //     software-rendered graphics (no GPU acceleration / virtualized GPU).
+    //
+    // All three are live signals: the shell switches profile the moment the
+    // power state changes, with no polling and no restart required.
 
-    // Power state properties
-    property bool onBattery: false
-    property bool onPowerSaver: false
-    property bool isSoftwareRenderer: false
+    // Power state properties (live, reactive bindings)
+    readonly property bool onBattery: UPower.onBattery
 
-    // Timer to periodically check power state
-    Timer {
-        id: powerCheckTimer
-        interval: 5000  // Check every 5 seconds
+    // power-profiles-daemon: the active system power profile.
+    readonly property bool onPowerSaver:
+        PowerProfiles.profile === PowerProfile.PowerSaver
+
+    // Renderer detection: glxinfo -B is probed once at shell start; the
+    // renderer string never changes during a session.
+    property string glRendererInfo: ""
+
+    Process {
+        id: rendererProbe
+        command: ["glxinfo", "-B"]
         running: true
-        repeat: true
-        onTriggered: {
-            // Read power state from sysfs
-            // For now, use a placeholder - actual implementation depends on
-            // Quickshell.Io capabilities for file reading
-            console.log("Checking power state...")
+
+        stdout: StdioCollector {
+            onStreamFinished: shellRoot.glRendererInfo = this.text
         }
     }
+
+    readonly property bool isSoftwareRenderer: hasSoftwareRendererName(glRendererInfo)
 
     // Determine active profile based on power state
     readonly property string activeProfile:
         (onBattery || onPowerSaver || isSoftwareRenderer)
             ? "translucent-matte"
             : "glassmorphic"
+
+    // Detect software rasterizer names in a glxinfo renderer string.
+    function hasSoftwareRendererName(renderer) {
+        const lower = renderer.toLowerCase();
+        return lower.includes("llvmpipe")
+            || lower.includes("softpipe")
+            || lower.includes("swrast");
+    }
 
     // =========================================================================
     // Theme and appearance

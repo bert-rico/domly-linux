@@ -9,7 +9,7 @@ use std::process;
 use clap::Parser;
 use domlyctl::cli::{Cli, Command};
 use domlyctl::error::Result;
-use domlyctl::orchestrator::{AiManager, DataWorkspace, GpuManager, PodManager, SystemHealth};
+use domlyctl::orchestrator::{AiManager, DataWorkspace, GpuManager, PodManager, PowerManager, SystemHealth};
 use domlyctl::runner::SystemCommandRunner;
 use domlyctl::secret::{SecretStore, SopsBackend};
 use domlyctl::theme::ThemeCompiler;
@@ -224,6 +224,17 @@ fn run(cli: Cli) -> Result<()> {
                 println!("  swap used: {} MiB / {} MiB", report.used_swap_mib, report.total_swap_mib);
                 println!("  AI supervisor: {}", if report.ai_supervisor_active { "active" } else { "inactive" });
                 println!("  GPU claimed: {}", if report.gpu_claimed { "yes" } else { "no" });
+                Ok(())
+            }
+
+            domlyctl::cli::SystemCommand::Power => {
+                let manager = PowerManager::new(Box::new(runner));
+                let state = manager.state()?;
+                println!("power state:");
+                println!("  battery: {}", if state.on_battery { "discharging" } else { "ac" });
+                println!("  power-saver: {}", if state.power_saver_active { "active" } else { "inactive" });
+                println!("  renderer: {}", if state.software_renderer { "software" } else { "hardware" });
+                println!("  active profile: {}", state.active_profile);
                 Ok(())
             }
         },

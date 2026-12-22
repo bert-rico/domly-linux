@@ -71,6 +71,10 @@ pub enum SecretCommand {
         /// Optional extra environment variables (KEY=VALUE).
         #[arg(short = 'e', long = "env")]
         env: Vec<String>,
+
+        /// Path to the secret file.
+        #[arg(long, default_value = ".sops.yaml")]
+        path: PathBuf,
     },
 
     /// Initialize a new secret store.

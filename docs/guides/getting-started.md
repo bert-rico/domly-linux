@@ -178,8 +178,11 @@ domlyctl secret list
 
 ```bash
 # Clone the monorepo
-git clone https://github.com/domlyos/domlyos
-cd domlyos
+git clone https://github.com/bert-rico/domly-linux.git
+cd domly-linux
+
+# Install build dependencies
+sudo apt install -y systemd-repart
 
 # Build the image
 mkosi build
@@ -284,9 +287,7 @@ sudo systemctl edit data-workload.slice
 
 ## 10. Resources
 
-- **GitHub:** https://github.com/domlyos/domlyos
-- **Documentation:** https://docs.domlyos.org
-- **Community:** https://discussions.domlyos.org
+- **GitHub:** https://github.com/bert-rico/domly-linux
 
 ---
 
@@ -297,6 +298,6 @@ sudo systemctl edit data-workload.slice
 
 ---
 
-**Made with ❤️ by the DomlyOS Team**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours — because your data deserves respect.*

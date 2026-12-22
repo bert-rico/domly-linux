@@ -20,8 +20,11 @@ This guide is for developers building on or extending DomlyOS.
 
 ```bash
 # Clone the monorepo
-git clone https://github.com/domlyos/domlyos
-cd domlyos
+git clone https://github.com/bert-rico/domly-linux.git
+cd domly-linux
+
+# Install build dependencies (Debian 13)
+sudo apt install -y systemd-repart
 
 # Initialize the build environment
 mkosi virtualize --clean
@@ -482,13 +485,10 @@ The security cluster generates a monthly report:
 
 ## 11. Resources
 
-- **Documentation:** https://docs.domlyos.org
-- **Issue tracker:** https://github.com/domlyos/domlyos/issues
-- **Community:** https://discussions.domlyos.org
-- **Email:** [email protected]
+- **GitHub:** https://github.com/bert-rico/domly-linux
 
 ---
 
-**Made with ❤️ by the DomlyOS Team**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours — because your data deserves respect.*

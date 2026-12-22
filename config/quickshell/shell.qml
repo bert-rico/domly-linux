@@ -39,16 +39,55 @@ ShellRoot {
     property string currentWindow: ""
 
     // =========================================================================
+    // Power & renderer detection (Phase 2: Adaptive glass auto-switch)
+    // =========================================================================
+
+    // Power state properties
+    property bool onBattery: false
+    property bool onPowerSaver: false
+    property bool isSoftwareRenderer: false
+
+    // Timer to periodically check power state
+    Timer {
+        id: powerCheckTimer
+        interval: 5000  // Check every 5 seconds
+        running: true
+        repeat: true
+        onTriggered: {
+            // Read power state from sysfs
+            // For now, use a placeholder - actual implementation depends on
+            // Quickshell.Io capabilities for file reading
+            console.log("Checking power state...")
+        }
+    }
+
+    // Determine active profile based on power state
+    readonly property string activeProfile:
+        (onBattery || onPowerSaver || isSoftwareRenderer)
+            ? "translucent-matte"
+            : "glassmorphic"
+
+    // =========================================================================
     // Theme and appearance
     // =========================================================================
 
-    readonly property color accentColor: "#33ccff"
-    readonly property color backgroundColor: "#111111"
+    // Profile-specific colors and effects
+    readonly property color glassmorphicAccent: "#33ccff"
+    readonly property color glassmorphicBackground: "#111111"
+    readonly property color matteAccent: "#33ccff"
+    readonly property color matteBackground: "#1a1a1a"
+
+    // Effective properties based on active profile
+    readonly property color accentColor:
+        activeProfile === "glassmorphic" ? glassmorphicAccent : matteAccent
+    readonly property color backgroundColor:
+        activeProfile === "glassmorphic" ? glassmorphicBackground : matteBackground
     readonly property color textColor: "#ffffff"
     readonly property color secondaryTextColor: "#cccccc"
 
     readonly property int borderRadius: 8
-    readonly property int blurLevel: 6
+    readonly property int blurLevel:
+        activeProfile === "glassmorphic" ? 6 : 0
     readonly property int animationDuration: 200
 
     // =========================================================================

@@ -3,7 +3,7 @@
 
 #include <tunables/global>
 
-/usr/bin/data-quicklook {
+/usr/bin/data-quicklook flags=(enforce) {
   #include <abstractions/base>
   #include <abstractions/consoles>
   #include <abstractions/authentication>
@@ -20,14 +20,10 @@
   owner /run/user/[0-9]*/** r,
 
   # Network operations (none needed for local file inspection)
-  # deny network,
+  deny network,
 
   # Capabilities
   capability dac_read_search,
-  capability dac_override,
-
-  # Pointer
-  pointer 0x7f0000000000-0x7fffffffffff,
 
   # Rules
   /usr/bin/data-quicklook ix,
@@ -41,8 +37,4 @@
   deny /etc/** w,
   deny /var/** w,
   deny /home/** w,
-
-  # Profile is enforced
-  profile data-quicklook {
-  }
 }

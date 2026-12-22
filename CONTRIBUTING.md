@@ -44,12 +44,12 @@ orientation.
 1. Fork the repository on GitHub.
 2. Clone your fork locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/domlyos.git
-   cd domlyos
+   git clone https://github.com/YOUR_USERNAME/domly-linux.git
+   cd domly-linux
    ```
 3. Add the upstream remote:
    ```bash
-   git remote add upstream https://github.com/domlyos/domlyos.git
+   git remote add upstream https://github.com/bert-rico/domly-linux.git
    ```
 4. Create a branch for your work:
    ```bash
@@ -121,8 +121,11 @@ Pull requests are the primary way to contribute code. Before submitting:
 
 ```bash
 # Clone the repository
-git clone https://github.com/domlyos/domlyos.git
-cd domlyos
+git clone https://github.com/bert-rico/domly-linux.git
+cd domly-linux
+
+# Install build dependencies
+sudo apt install -y systemd-repart
 
 # Initialize the build environment
 mkosi virtualize --clean
@@ -373,16 +376,12 @@ See `docs/security/` for the full audit schedule and reports.
 
 | Channel | Purpose |
 |---|---|
-| [GitHub Issues](https://github.com/domlyos/domlyos/issues) | Bug reports and feature requests |
-| [GitHub Discussions](https://github.com/domlyos/domlyos/discussions) | General discussion |
-| [Discord](https://discord.gg/domlyos) | Real-time chat |
-| [Twitter/X](https://twitter.com/domlyos) | Announcements |
+| [GitHub Issues](https://github.com/bert-rico/domly-linux/issues) | Bug reports and feature requests |
 
 ### Getting Help
 
 - **Documentation:** `docs/` directory
 - **Community:** GitHub Discussions
-- **Email:** [community@domlyos.org](mailto:community@domlyos.org)
 
 ---
 
@@ -414,12 +413,10 @@ under the MIT License. See [LICENSE](LICENSE) for the full text.
 
 ## Resources
 
-- **DomlyOS Documentation:** https://docs.domlyos.org
-- **Community:** https://discussions.domlyos.org
-- **Issue tracker:** https://github.com/domlyos/domlyos/issues
+- **GitHub:** https://github.com/bert-rico/domly-linux
 
 ---
 
-**Made with ❤️ by the DomlyOS Team**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours — because your data deserves respect.*

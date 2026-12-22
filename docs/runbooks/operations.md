@@ -297,9 +297,7 @@ nice -n 10 python data_processor.py
 
 ## 9. Additional Resources
 
-- **Official Docs:** https://docs.domlyos.org
-- **Community:** https://discussions.domlyos.org
-- **Issue tracker:** https://github.com/domlyos/domlyos/issues
+- **GitHub:** https://github.com/bert-rico/domly-linux
 
 ---
 
@@ -313,6 +311,6 @@ For technical support:
 
 ---
 
-**Made with ❤️ by the DomlyOS Team**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours — because your data deserves respect.*

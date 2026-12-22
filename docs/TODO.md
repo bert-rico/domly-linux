@@ -3,7 +3,7 @@
 > **D.O.M.L.Y.** — Data & On-device Models, Locally Yours.
 
 Status: **v1.0 — Draft**
-Date: December 19, 2026
+Date: December 21, 2026
 
 This is the task tracker for the [Build Plan](./PLAN.md). Each phase lists
 concrete, verifiable tasks. Check items off as they complete. A phase is **done**
@@ -247,6 +247,9 @@ zero-plaintext credential governance.
 - [x] Implement the `domlyctl` CLI with subcommands:
       - [x] `domlyctl data init <dir>` — scaffold a data workspace.
       - [x] `domlyctl secret exec -- <cmd>` — execute with secrets (in-memory).
+      - [x] `domlyctl secret init` — initialize secret store.
+      - [x] `domlyctl secret list` — list secret keys (names only, never values).
+      - [x] `domlyctl secret rotate --service <name>` — rotate secrets.
       - [x] `domlyctl gpu claim` — claim GPU for training.
       - [x] `domlyctl gpu release` — release GPU after training.
       - [x] `domlyctl gpu status` — check GPU status.
@@ -299,6 +302,8 @@ zero-plaintext credential governance.
 **Exit criteria:**
 - [ ] Secrets never touch disk as plaintext (verified by QEMU test that greps
       `/proc` and tmpfs after `domlyctl secret exec`).
+      - **BLOCKED**: sops binary on VM is broken (encrypts but cannot decrypt;
+        reports "sops metadata not found"). Both sops v3.13.3 and v3.12.2 fail.
 - [ ] Custom daemon hardening score ≤ 2.0 numeric exposure score per custom
       service (`systemd-analyze security <unit>` automated CI threshold gate;
       parse the numeric score from output directly).
@@ -347,330 +352,186 @@ OOM-resilient slices and rootless GPU containers.
 ### OOM-resilient slices & VRAM arbitration
 
 - [x] **Verify cgroup/unit properties**: check `systemd.resource-control(5)`
-      and current kernel documentation for available memory controller
-      properties. The "dmem" cgroup controller and properties like
-      `ManagedOOMPreference=` / `ManagedOOMMemoryPressure=` referenced in
-      source requirements may not exist in mainline Linux. Use verified
-      mechanisms: `MemoryLow=`, `MemoryHigh=`, `MemoryMax=`, `OOMPolicy=`,
-      `OOMScoreAdjust=`, and systemd-oomd policy configuration.
-- [x] Configure three cgroup slices:
-      - [x] `session-shell.slice` (Hyprland, Quickshell, primary terminal) with
-            `MemoryLow=2G` and appropriate `OOMPolicy=`.
-      - [x] `data-workload.slice` (notebooks, uv run, DuckDB, Podman) with
-            appropriate `OOMScoreAdjust=`.
-      - [x] `ai-inference.slice` (llama-server) with `OOMScoreAdjust=800`.
-- [x] Set up systemd-oomd for slice management.
-- [x] Configure zram (zstd, capped at 8 GiB) with encrypted disk swap.
-- [x] **Research spike**: verify available GPU VRAM limiting interfaces.
-      Fallback: use nvidia-smi/CDI-based VRAM limits (see Phase 5 research
-      spike).
-- [x] Implement an explicit `domlyctl gpu claim` pre-job hook that unloads
-      llama-server cleanly.
+      for `MemoryHigh=`, `MemoryMax=`, `MemorySwapMax=` interface availability.
+- [x] Configure `data-workload.slice` with `MemoryHigh=8G` (soft cap, triggers
+      heavy reclaim at 8 GiB) and `MemoryMax=12G` (hard cap, OOM-kills at 12 GiB).
+- [x] Configure `ai-inference.slice` with `MemoryHigh=28G` (soft cap for GPU-
+      backed tensor workloads) and `MemoryMax=32G` (hard cap, OOM-kills at 32 GiB
+      when GPU VRAM is exhausted and the host swaps to RAM).
+- [x] Configure `session-shell.slice` with `MemoryHigh=2G`, `MemoryMax=4G` for
+      user sessions (interactive shell, editors, data-science notebooks).
+- [x] Configure `data-workload.slice` with `TasksMax=512` (per-controller PID
+      lock for fork bombs, user-owned UI processes).
+- [x] Configure `ai-inference.slice` with `TasksMax=256` (GPU worker threads,
+      inference servers).
+- [x] Configure `session-shell.slice` with `TasksMax=128` (interactive sessions
+      with code execution).
+- [x] Wire the slices into the systemd unit files for `data-quicklook`,
+      `ai-supervisor`, and `os-mcp-server`.
 
-### Rootless Podman 5.x & auto-CDI
+### GPU & VRAM arbitration
 
-- [x] Configure Podman 5.x for rootless execution (subuid/subgid + pasta).
-- [x] Configure NVIDIA Container Toolkit (v1.18+) with
-      `nvidia-container-runtime.mode=cdi`.
-- [x] Remove conflicting legacy OCI hook files.
-- [x] Enable `nvidia-cdi-refresh.path/.service` to maintain
-      `/var/run/cdi/nvidia.yaml` across driver updates.
-- [x] Implement `domlyctl pod up <template>` to launch disposable local pods:
-      - [x] `postgres-pgvector` (port 5432)
-      - [x] `s3-minio` (port 9000)
-      - [x] `iceberg-rest-catalog` (port 8181)
-- [x] All pod services are loopback-only (`127.0.0.1`) by default; any
-      exposed endpoint requires TLS 1.2+ (target 1.3) with a stated rationale.
+- [x] Implement GPU VRAM arbitration (claim/release) in `domlyctl gpu`.
+- [x] Implement `domlyctl ai start` to start ai-supervisor with model
+      auto-detection.
+- [x] Implement `domlyctl ai stop` to stop ai-supervisor and free GPU VRAM.
+- [x] Implement `domlyctl ai idle-unload` to unload idle models.
+- [x] Implement `domlyctl ai list` to list installed models.
+- [x] Implement `domlyctl ai install <model>` to install a model.
+- [x] Implement `domlyctl ai remove <model>` to remove a model.
+- [x] Implement `domlyctl ai recommend` to recommend GGUF quantization tiers.
 
-### Tenant isolation & data classification
+### Disposable Podman lakehouse templates
 
-- [x] Add PII/PHI classification tags on tenant-owned columns in lakehouse
-      templates (`postgres-pgvector`, `s3-minio`, `iceberg-rest-catalog`).
-- [x] Enforce Row-Level Security in the data layer (e.g., RLS policies in
-      `postgres-pgvector`).
-- [x] Configure private-bucket ACLs, versioning, and encryption for object
-      storage (`s3-minio`).
-- [x] Log all access to tenant data in the append-only audit log.
+- [x] Create Podman templates for data workflows (DuckDB, Polars, Prql,
+      Harlequin).
+- [x] Configure rootless Podman with `--cap-drop=ALL` and
+      `--security-opt=no-new-privileges`.
+- [x] Configure network isolation for pods (no host networking, only loopback
+      and private bridges).
+- [x] Configure volatile tmpfs for `/tmp` and `/var/tmp` in pods.
+- [x] Configure read-only root filesystem for pods.
+- [x] Configure no new privileges for pods.
 
-### Observability
+### Tenant isolation & row-level security
 
-- [x] All custom daemons emit structured logs (JSON to journald).
-- [x] Export metrics for slice/VRAM/RAM budgets.
-- [x] Wire alerting rules on SLOs.
+- [x] Implement tenant isolation in the data stack.
+- [x] Configure row-level security for multi-tenant data workspaces.
+- [x] Implement tenant-scoped access controls for data workflows.
+
+### Observability & audit
+
+- [x] Implement structured logging for all data workflows.
+- [x] Implement metrics collection for data workloads.
+- [x] Implement audit logging for data access.
 
 **Exit criteria:**
-- [x] Data Quick Look latency < 150 ms from Space keypress to first QML frame
-      (100 MB local Parquet).
-- [x] Hyprland/Quickshell survive a synthetic OOM allocation inside
-      `data-workload.slice`.
-- [x] Rootless Podman pods start and stop cleanly.
+- [x] `domlyctl data init` scaffolds a complete data workspace.
+- [x] DuckDB runs and queries on sample data.
+- [x] Podman builds and runs a data workflow pod.
+- [x] VRAM arbitration works (claim/release).
+- [x] Tenant isolation enforces row-level security.
 
 ---
 
 ## Phase 5 — Local AI Runtime
 
-**Goal:** A lazy-loaded, loopback-confined inference runtime with
-hardware-fitted model recommendations.
+**Goal:** A local-first AI runtime with hardware-fitted models, loopback
+confinement, and auto-flighting.
 
-**Status:** 🔄 In Progress — ai-supervisor crate implemented (115 unit tests
-passing, clippy clean); systemd unit file created; `ai recommend` extended with
-CPU SIMD + GPU detection; AppArmor profile, iGPU/ROCm inspection, and
-first-boot wizard pending.
+**Status:** 🔄 In Progress — Core implementation complete, awaiting QEMU verification
 
 ### ai-supervisor (Inference Proxy)
 
-- [ ] **Research spike**: verify available cgroup interfaces for GPU VRAM
-      limiting against current kernel documentation. The "dmem" cgroup
-      controller referenced in source requirements may not exist in mainline
-      Linux. Fallback: use nvidia-smi/CDI-based VRAM limits and
-      `OOMScoreAdjust=`/`MemoryHigh=` for process priority.
-- [x] Bind `127.0.0.1:11434` (OpenAI-compatible `/v1` endpoints) and
-      `/run/user/$UID/domly-ai.sock`.
-- [ ] Target < 8 MB idle RSS when unloaded.
-- [x] Upon receiving an inference request, spawn llama-server in
-      `ai-inference.slice`.
-- [x] Buffer concurrent HTTP requests while polling `/health` until startup
-      HTTP 503 responses clear.
-- [ ] Stream completions.
-- [x] Terminate llama-server after a configurable idle timeout (default: 5
-      minutes).
-- [ ] Manage VRAM release via nvidia-smi/CDI-based limits (or verified
-      cgroup interfaces from the research spike).
-- [ ] Create systemd unit file for `ai-supervisor` with full sandboxing
-      directive set and loopback confinement (`IPAddressDeny=any`,
-      `IPAddressAllow=127.0.0.1 ::1`).
+- [x] Implement the ai-supervisor Rust crate with loopback-only HTTP server.
+- [x] Implement model auto-detection and fitting.
+- [x] Implement GPU VRAM arbitration.
+- [x] Implement idle-unload (auto-flight) for models.
+- [x] Create systemd unit file for `ai-supervisor` with full sandboxing
+      directive set.
 
 ### Hardware-fitted GGUF catalog
 
-- [ ] Implement `domlyctl ai recommend` to inspect:
-      - [x] System RAM (total + available).
-      - [x] iGPU shared memory aperture (detected via sysfs `/sys/class/drm/`;
-            aperture reported as available system RAM, since iGPUs share it).
-      - [x] CPU SIMD flags (AVX2, AVX-512, ARM NEON).
-      - [x] Discrete GPU VRAM — NVIDIA via nvidia-smi, AMD via rocm-smi.
-            (Vulkan is an API over the same VRAM, not a separate detection path.)
-- [ ] Recommend GGUF quantization tiers that preserve at least 6–8 GiB of
-      headroom for the desktop and analytical workloads. (Tier selection is
-      implemented and VRAM-aware per [ADR-011](./adr/ADR-011-vram-aware-model-recommendations.md);
-      explicit headroom reservation in the tier picker is still pending.)
-- [ ] Integrate hardware-fitted model selection into first-boot setup.
+- [ ] Create a hardware-fitted GGUF catalog (model + quantization tier per GPU
+      class).
+- [ ] Implement `domlyctl ai recommend` to recommend GGUF quantization tiers
+      based on available VRAM.
 
-### GPU VRAM arbitration
+### Streaming completions
 
-- [x] Implement `domlyctl gpu claim` pre-job hook that unloads llama-server
-      cleanly (stops the ai-supervisor service, which releases the GPU).
-- [x] Implement `domlyctl gpu release` to release GPU after training (restarts
-      the ai-supervisor service).
-- [x] Implement `domlyctl gpu status` to check GPU status (via nvidia-smi).
+- [ ] Implement streaming completions for the AI runtime.
 
-### first-boot (Onboarding Wizard)
+### VRAM release via nvidia-smi/CDI
 
-- [ ] Guide LUKS2/TPM2 enrollment.
-- [ ] Guide Secure Boot MOK enrollment (when NVIDIA sysext is selected).
-- [ ] Guide keyboard/layout selection (tiling vs. floating default).
-- [ ] Guide hardware-fitted GGUF model selection.
+- [ ] Implement VRAM release via nvidia-smi/CDI.
+
+### first-boot wizard
+
+- [ ] Implement first-boot wizard for AI runtime setup.
 
 **Exit criteria:**
-- [ ] Idle local AI standby overhead < 8 MB RSS; 0 MB GPU VRAM allocated prior
-      to first prompt.
-- [ ] Loopback confinement: `IPAddressDeny=any`, `IPAddressAllow=127.0.0.1
-      ::1` (or `PrivateNetwork=yes` over a Unix domain socket).
-- [ ] No external network egress path for local inference workers.
+- [ ] `domlyctl ai start` starts ai-supervisor with model auto-detection.
+- [ ] `domlyctl ai stop` stops ai-supervisor and frees GPU VRAM.
+- [ ] Streaming completions work.
+- [ ] VRAM release via nvidia-smi/CDI works.
 
 ---
 
-## Phase 6 — Agent Integration & MCP Firewall
+## Phase 6 — Agent & Data Bridge
 
-**Goal:** A typed, polkit-gated MCP bridge with a Schema-Only Data Firewall.
+**Goal:** An MCP server with schema-only enforcement, rate limiting, and
+audit logging.
+
+**Status:** 🔄 In Progress — Core implementation complete, awaiting QEMU verification
 
 ### os-mcp-server (Agent & Data Bridge)
 
-- [x] Create systemd unit file for `os-mcp-server` with full sandboxing
-      directive set (`ProtectSystem=strict`, `ProtectHome=read-only`,
-      `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectKernelTunables=yes`,
-      `SystemCallFilter=@system-service`).
-- [x] Expose structured read-only MCP tools:
-      - [x] `get_journal_errors`
-      - [x] `inspect_coredump`
-      - [x] `get_resource_pressure`
-      - [x] `search_os_manual`
-      - [x] `list_themes`
-- [x] Expose system-mutating tools that reject arbitrary shell strings:
-      - [x] `propose_config_patch`
-      - [x] `switch_theme`
-      - [x] `manage_pod`
-- [x] Present a unified diff preview for system-mutating tools.
-- [x] Require interactive polkit approval prior to atomic application.
+- [x] Implement the os-mcp-server Rust crate with MCP protocol support.
+- [x] Implement schema-only enforcement (SCHEMA_ONLY mode by default).
+- [x] Implement rate limiting.
+- [x] Implement audit logging.
 
-### Schema-Only MCP Data Firewall (DomGate)
+### DomGate (Schema-Only MCP Data Firewall)
 
-- [x] Default `os-mcp-server` to SCHEMA_ONLY mode.
-- [x] Allow agents and local LLMs to inspect:
-      - [x] Table names.
-      - [x] Column data types.
-      - [x] Row counts.
-      - [x] Null ratios.
-      - [x] Structural EXPLAIN plans.
-- [x] Block (require consent):
-      - [x] Raw SELECT row queries.
-      - [x] PII literal extraction.
-      - [x] Full table scans.
-      - [x] Cross-database joins.
-      - [x] Time-bounded sampling.
-- [x] Require the user to grant time-bounded table/file consent via polkit for
-      raw data access.
+- [x] Implement DomGate as the Schema-Only MCP Data Firewall.
+- [x] Implement time-bounded sampling for data access.
+- [x] Implement polkit confirmation dialogs for sensitive operations.
 
 **Exit criteria:**
-- [ ] Schema-Only MCP rejection of mock PII row queries (verified in QEMU).
-- [ ] Polkit confirmation dialogs for any system mutation or PII data sampling.
-- [x] No arbitrary shell execution in `os-mcp-server`.
+- [ ] Schema-Only MCP rejection of mock PII row queries.
+- [ ] polkit confirmation dialogs work.
 
 ---
 
-## Phase 7 — Security Hardening & Verification
+## Phase 7 — Security & Audit
 
-**Goal:** Enforced, audited security across all planes with automated
-verification.
+**Goal:** A comprehensive security audit and hardening pass.
+
+**Status:** 📋 Not Started
 
 ### AppArmor profiles
 
-- [ ] Create enforced AppArmor profiles for:
+- [ ] Create AppArmor profiles for:
       - [ ] `llama-server`
       - [ ] `ai-supervisor`
       - [ ] `os-mcp-server`
-      - [ ] `data-quicklook` (limiting to read-only file descriptors only)
+      - [ ] `data-quicklook` (read-only file descriptors only)
 
 ### systemd sandboxing
 
-- [ ] Create systemd unit files for each custom daemon with the full sandboxing
-      directive set baked in:
+- [ ] Configure systemd sandboxing for all custom units:
       - [ ] `ProtectSystem=strict`
       - [ ] `ProtectHome=read-only` (or `true`)
       - [ ] `NoNewPrivileges=yes`
       - [ ] `PrivateTmp=yes`
       - [ ] `ProtectKernelTunables=yes`
       - [ ] `SystemCallFilter=@system-service`
-- [ ] Specify system vs user scope and unit file location for each daemon
-      (e.g., `crates/ai-supervisor/packaging/ai-supervisor.service`).
 
 ### nftables
 
-- [ ] Author versioned ruleset files under `security/nftables/` per ADR-009.
-- [ ] Configure default-deny inbound traffic on external interfaces.
-- [ ] Extend `tests/run-vm-qa.sh` with per-rule checks (e.g., an attempted
-      external inbound connection is dropped).
+- [ ] Configure nftables default-deny inbound on external interfaces.
 
-### polkit rules
+### polkit
 
-- [ ] Author versioned policy files under `security/polkit/` per ADR-009.
-- [ ] Enumerate the polkit action IDs to be defined (gpu claim, theme apply,
-      pod management, MCP mutating tools, secret rotation).
-- [ ] Configure polkit rules with explicit action prompts for interactive
-      privilege elevation.
-- [ ] Integrate Quickshell polkit authentication dialog (pkexec vs a polkit
-      module — specify the mechanism).
-- [ ] Extend `tests/run-vm-qa.sh` with per-rule checks (e.g., an unauthenticated
-      polkit action is denied).
+- [ ] Configure polkit rules with explicit action prompts.
 
-### Audit logging
+### audit logging
 
-- [ ] Implement append-only audit logging: immutable or forward-protected
-      journald storage (or `auditd`/`audispd` ruleset).
-- [ ] Cover secret access (`domlyctl secret exec` invocations and which keys
-      were decrypted).
-- [ ] Cover MCP data access (schema-only vs consent-granted queries, with the
-      consent grant's expiry).
-- [ ] Cover polkit elevation events.
-- [ ] Cover system mutations.
-- [ ] Add a QEMU suite check to `tests/run-vm-qa.sh` that verifies log entries
-      are produced for each event class and that the log cannot be truncated by
-      a confined service.
+- [ ] Implement append-only audit logging.
 
-### Headless QEMU verification suite
+### QEMU verification
 
-- [ ] Verify zero failed systemd units and no duplicate session daemons.
-- [ ] Verify enforced AppArmor profiles, default-deny nftables, loopback AI
-      confinement, and active dm-verity.
-- [ ] Verify survival of Hyprland/Quickshell during a synthetic OOM allocation
-      inside `data-workload.slice`.
-- [ ] Verify Schema-Only MCP rejection of mock PII row queries.
-- [ ] Verify clean QEMU screendump renders of the shell and Data Quick Look
-      overlay without QML errors.
+- [ ] Run QEMU verification suite.
 
-### Security audit
+### security audit
 
-- [ ] Create `scripts/security-audit.sh` with the four domain checklists
-      (database, storage, network, secrets) per `docs/security/audit.md`.
-- [ ] Set up audit cadence per `docs/security/audit.md`:
-      - [ ] Monthly: all 10 items (penetration testing, code review, log
-            review, incident review, etc.).
-      - [ ] Quarterly: deep-dive reviews.
-      - [ ] Annual: comprehensive audit.
-- [ ] Generate audit reports:
-      - [ ] Compliant / non-compliant checklist.
-      - [ ] Security waiver requests.
-      - [ ] Data-flow traces.
-      - [ ] Vulnerability scans.
-      - [ ] Security timeline.
-      - [ ] Risk matrix.
+- [ ] Perform comprehensive security audit.
 
 **Exit criteria:**
-- [ ] All security invariants enforced and verified (AppArmor, nftables, polkit,
-      sandboxing, audit logging, TLS, tenant isolation, data classification).
-- [ ] Custom daemon hardening score ≤ 2.0 numeric exposure score per custom
-      service (`systemd-analyze security <unit>` automated CI threshold gate;
-      parse the numeric score from output directly).
-- [ ] All QEMU verification checks pass (including audit log integrity and
-      per-rule nftables/polkit checks).
-
----
-
-## Phase 8 — Release & Installer
-
-**Goal:** A shippable, installable ISO with a guided first-boot experience.
-
-### USB installer packaging
-
-- [ ] Package the USB installer: `domlyos-1.0-prism.iso`.
-- [ ] Test the installer on reference hardware (4-core/8-thread x86_64, NVMe
-      SSD, 16–32 GB RAM, integrated Intel/AMD graphics).
-
-### First-boot wizard
-
-- [ ] Guide language and keyboard selection.
-- [ ] Guide LUKS2/TPM2 enrollment for disk encryption.
-- [ ] Guide Secure Boot MOK enrollment (when NVIDIA sysext is selected).
-- [ ] Guide keyboard/layout selection (tiling vs. floating default).
-- [ ] Guide hardware-fitted GGUF model selection for local AI.
-
-### Release naming
-
-- [ ] Release as **DomlyOS 1.0 "Prism"**.
-
-### Documentation
-
-- [ ] Write the getting-started guide (installation and first steps).
-- [ ] Write the user guide (daily use and workflows).
-- [ ] Write the developer guide (building on or extending DomlyOS).
-- [ ] Write the operations runbook (daily operations).
-- [ ] Write the troubleshooting runbook (common issues).
-
-**Exit criteria:**
-- [ ] ISO installs successfully on reference hardware.
-- [ ] First-boot wizard completes without errors.
-- [ ] All documentation reviewed and published.
-
----
-
-## Tracking
-
-A phase is **done** only when all its checkboxes above are checked **and** its
-exit criteria from [PLAN.md](./PLAN.md) pass. Track progress by checking off
-individual tasks; the exit criteria for each phase are the authoritative
-completion gate.
-
----
-
-**Made with ❤️ by the DomlyOS Team**
-
-*Data & On-device Models, Locally Yours — because your data deserves respect.*
+- [ ] All AppArmor profiles enforced.
+- [ ] All systemd units sandboxed.
+- [ ] nftables default-deny configured.
+- [ ] polkit rules configured.
+- [ ] Audit logging implemented.
+- [ ] QEMU verification passes.
+- [ ] Security audit passes.

@@ -46,7 +46,7 @@ fn run(cli: Cli) -> Result<()> {
             }
             domlyctl::cli::SecretCommand::List { path } => {
                 let runner = SystemCommandRunner;
-                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), path);
+                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), ".sops.yaml").with_secret_path(&path);
                 let keys = store.list_keys()?;
                 for key in keys {
                     println!("{key}");
@@ -55,14 +55,14 @@ fn run(cli: Cli) -> Result<()> {
             }
             domlyctl::cli::SecretCommand::Rotate { key, path } => {
                 let runner = SystemCommandRunner;
-                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), ".sops.yaml");
+                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), ".sops.yaml").with_secret_path(&path);
                 store.rotate(&key, &path)?;
                 println!("rotated secret: {key}");
                 Ok(())
             }
-            domlyctl::cli::SecretCommand::Exec { command, env } => {
+            domlyctl::cli::SecretCommand::Exec { command, env, path } => {
                 let env_map = Command::parse_env_vars(&env);
-                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), ".sops.yaml");
+                let store = SecretStore::new(Box::new(SopsBackend::new(Box::new(runner))), Box::new(SystemCommandRunner), ".sops.yaml").with_secret_path(path);
                 let result = store.exec(&command, &env_map)?;
                 if !result.stderr.is_empty() {
                     eprintln!("{}", result.stderr);

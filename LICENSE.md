@@ -152,6 +152,6 @@ If you have questions about licensing, please contact:
 
 ---
 
-**Made with ❤️ by Berto J. Rico**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours; because your data deserves respect & privacy.*

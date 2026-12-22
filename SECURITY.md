@@ -334,6 +334,6 @@ For security issues:
 
 ---
 
-**Made with ❤️ by the DomlyOS Team**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours — because your data deserves respect.*

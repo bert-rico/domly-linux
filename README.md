@@ -195,13 +195,12 @@ DomlyOS pairs its personal name with data, optics, or crystal release codenames:
 ### Quick Start
 
 ```bash
-# Download the ISO
-wget https://github.com/domlyos/domlyos/releases/download/v1.0/domlyos-1.0-prism.iso
+# Clone the repository
+git clone https://github.com/bert-rico/domly-linux.git
+cd domly-linux
 
-# Write to USB
-dd if=domlyos-1.0-prism.iso of=/dev/sdX bs=4M status=progress
-
-# Boot from USB and follow the first-boot wizard
+# Build the OS image
+mkosi build
 ```
 
 See [Getting Started](docs/guides/getting-started.md) for the complete installation guide.
@@ -248,15 +247,13 @@ See [Developer Guide](docs/guides/developer-guide.md) for the complete developme
 
 ## Resources
 
-- **Documentation:** https://docs.domlyos.org
-- **Community:** https://discussions.domlyos.org
-- **Issue tracker:** https://github.com/domlyos/domlyos/issues
+- **GitHub:** https://github.com/bert-rico/domly-linux
 
 ---
 
 <div align="center">
 
-**Made with ❤️ by the DomlyOS Team**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours — because your data deserves respect.*
 

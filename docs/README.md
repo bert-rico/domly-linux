@@ -94,12 +94,10 @@ To contribute to documentation:
 
 ## Resources
 
-- **GitHub:** https://github.com/domlyos/domlyos
-- **Issue tracker:** https://github.com/domlyos/domlyos/issues
-- **Discussions:** https://discussions.domlyos.org
+- **GitHub:** https://github.com/bert-rico/domly-linux
 
 ---
 
-**Made with ❤️ by the DomlyOS Team**
+**Compiled with ☕ and Overfitted to Perfection By Bert Rico**
 
 *Data & On-device Models, Locally Yours — because your data deserves respect.*
